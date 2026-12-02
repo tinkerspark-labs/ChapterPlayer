@@ -1,0 +1,61 @@
+# Changelog
+
+What changed in each tester build, newest first. (The long history of how the project was built is in `docs/HISTORY.md`.)
+
+## 0.5.6 (29 November 2026)
+**New**
+- **Sort:** the Library has a Sort button next to Filter: Recently added, Recently played, Title, Author, Length, Release year and Date downloaded, with Reverse order. Release year fills in after a refresh (pull down on the Library).
+- **Download the next book:** Settings, Downloads and offline. While a book is nearly finished, the next one (from Up next, else the rest of its series) is downloaded. A second choice removes a finished book's download by itself, as soon as it is finished or a week after you last played it. Both are off until you choose.
+- **Choose which finished downloads to remove:** tap Remove finished downloads to see the books it recommends (the one played longest ago first), all ticked. Untick any and remove the rest.
+- **A shorter Downloads page:** each choice is one row that opens a list.
+- **Merge with... lists the likeliest book first,** with a note such as "Likely the same book, same author".
+- **Remove from Continue Series:** long-press a tile on Home's Continue Series shelf and choose Remove from Continue Series. The series comes back when you listen to it again, or at once with Undo.
+- **Playback options:** Settings, Playback. Rewind a little when you resume after a pause (Off, Normal, Long); sleep timer extras (shake to add 10 minutes, fade the volume out, an Add 10 minutes button); skip silence; volume boost.
+
+**Fixed**
+- **Android Auto plays the downloaded copy.** A book that several servers have always starts from the copy on your phone in the car, instead of a server that may be out of reach ("couldn't find the media").
+- **Plex after its address changes:** the app finds the server's new address by itself.
+
+## 0.5.5 (24 November 2026)
+**New**
+- **Android Auto:** ChapterPlayer now opens in the car. Home lists your recent and downloaded books, and Library has Series, Authors, Narrators, Collections and All books. Continue and Play start your book from where you were. If the app stopped itself after 10 minutes of not playing, pressing Play in the car loads your last book again instead of doing nothing.
+- **Speed per book:** each book remembers its own playback speed.
+- **Skip lengths:** Settings, Playback. Choose how far the back and forward buttons skip.
+- **First-run guide and What's new:** a short guide the first time you open the app, and a What's new sheet after an update.
+- **Back up and restore:** Settings. Save your app settings and progress to a file and restore them later.
+- **Listening across copies:** when you add a second server, an optional setting (off by default) carries your place between copies of the same book.
+- **Jellyfin:** sign in with Quick Connect (a code you approve on another device), and download Jellyfin books for offline listening.
+- **Safer sign-in:** the app asks before you sign in over plain http to a public address, and marks http servers.
+- **Ask before removing a server:** it tells you what goes and what stays.
+- **Wider screens:** settings pages and Add Server stay in a readable column, and Home, Library, Book details and the player use the space on tablets and large text sizes.
+- **Widgets:** the skip buttons and the cover are kept before the title is squeezed.
+- **One small icon:** every notification wears the app's own small icon.
+
+**Fixed**
+- **Books written with a different author format now merge.** "Last, First" and "First Last", authors listed in another order, and a title or initial left out, are treated as the same author, so the same book on Audiobookshelf, Plex and Jellyfin shows as one entry.
+- **Plex albums with an empty title** now show the real name instead of "Unknown Title".
+- A "mark as finished" that was interrupted is sent again instead of dropped, and closing a session after marking a book finished no longer brings back the old place.
+- The What's new sheet keeps its Got it button above the navigation bar.
+- Android Auto no longer drops the connection a second after it opens.
+
+**Under the hood:** the release build now keeps only the code it needs, and release APKs are built and signed from a tag.
+
+## 0.5.4 (18 November 2026)
+**New**
+- **Font choice:** Settings, Appearance, Font: Classic (the look you know), Bookish, Inter, Manrope, Lexend, or the phone's own font.
+- **Report a problem:** Settings, About. Shares a text report (app and phone version, your servers by kind, the last sync, the last crash). Addresses, names and passwords are removed, and nothing is sent unless you choose where. A long press on the version line opens the book-level Diagnostics page.
+- **Keep playing overnight:** Settings, Listening. If Android may stop the app in the background at night, this row says so and opens Android's battery screen so you can allow it. The first time a book plays on such a phone, the app asks once.
+- **Report a problem now also says why playback stopped:** it adds Android's own record of why it ended the app, and a short playback journal (when playback started, paused and why, with the place in the book; no book names). Please send it after a night where playback stopped.
+- **Jellyfin sends your place back:** listening to a Jellyfin book now updates its place and played state in Jellyfin, and Mark as finished and Mark as not finished work on Jellyfin too.
+- **Mark as finished returns the book to the start (0:00), and the page offers Play again.** Playing a finished book again makes it not finished, on the phone and on your servers.
+
+**Fixed**
+- After restoring the app from a phone backup, books no longer claim to be downloaded when their files are gone; they show Try again.
+- Downloads: Android 15 stops a long download after 6 hours in the background. The app now pauses the queue, tells you ("Downloads paused"), and carries on when you open it.
+- Starting a book from a widget or the car while Android refuses audio now pauses and shows "Tap to keep listening" instead of stopping silently.
+- Lists, the car and the widgets share one merged library, so a long listening session does less work in the background.
+
+**Under the hood:** the app now targets Android 16 (required for Google Play).
+
+## 0.5.3 (earlier)
+Jellyfin as a third kind of server (browse, stream, resume), the Listen widget, widget Play without opening the app, one midnight look for the three widgets.
