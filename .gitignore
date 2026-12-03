@@ -1,0 +1,47 @@
+# Gradle
+.gradle/
+build/
+
+# Local machine config (SDK path, signing secrets)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / keystores
+*.log
+*.jks
+*.keystore
+
+# Kotlin tooling caches (metadata libraries, sessions)
+.kotlin/
+
+# Agent worktrees (isolated checkouts made by Claude Code)
+.claude/worktrees/
+
+# Python bytecode (tools/)
+__pycache__/
+*.pyc
+
+# Plex fixer output: backups and exports hold the owner's own titles (tools/plex-fixer)
+plex-fixer-backup-*.json
+plex-fixer-*.csv
+albums.csv
+
+# Metadata sync report (real titles; tools/metadata-sync)
+metadata-sync-*.csv
+metadata-sync-backup-*.json
+metadata-sync-series-test-*.json
+metadata-sync-*.json
+
+# The identity file of tools/public-export lives in the home folder; this keeps a copy made here out of git.
+.chapterplayer-public*.json
+chapterplayer-public*.json

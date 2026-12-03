@@ -1,0 +1,62 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AbsPaging.kt:isLastPage || addedNothing || (total != null &amp;&amp; collections.size &gt;= total)</ID>
+    <ID>ComplexCondition:AbsPaging.kt:isLastPage || addedNothing || (total != null &amp;&amp; items.size &gt;= total)</ID>
+    <ID>ComplexCondition:AbsSignInTypes.kt:host.isEmpty() || !host.all { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }</ID>
+    <ID>ComplexCondition:AbsSignInTypes.kt:inner.isEmpty() || !inner.all { it.isLetterOrDigit() || it == ':' || it == '.' }</ID>
+    <ID>ComplexCondition:AvPlayerEngine.kt:AvPlayerEngine$wantPlay &amp;&amp; !isEnded &amp;&amp; pendingSeekMs == null &amp;&amp; seekingToMs == null</ID>
+    <ID>ComplexCondition:Backup.kt:a == null || b == null || a == b || c.kind !in CORRECTION_KINDS</ID>
+    <ID>ComplexCondition:BookSelectionViewModel.kt:BookSelectionViewModel$!m.active || m.progress != null || m.confirm != null || m.selected.isEmpty()</ID>
+    <ID>ComplexCondition:JellyfinAuth.kt:c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '-' || c == '.' || c == '_' || c == '~'</ID>
+    <ID>ComplexCondition:JellyfinMapping.kt:c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '-' || c == '.' || c == '_' || c == '~'</ID>
+    <ID>ComplexCondition:JellyfinSignIn.kt:JellyfinSignIn$it == 400 || it == 401 || it == 403 || it == 404</ID>
+    <ID>ComplexCondition:ListeningTicks.kt:previous == null || previous.bookId == null || previous.bookId != current.bookId || !previous.audible</ID>
+    <ID>ComplexCondition:MergedLibrary.kt:cached != null &amp;&amp; overrides == lastOverrides &amp;&amp; (allBooks === lastBooks || allBooks == lastBooks)</ID>
+    <ID>ComplexCondition:MirrorProgress.kt:sourceServer != null &amp;&amp; sourceServer.updatedAtMs &gt; row.updatedAtMs + MIRROR_STALE_SLACK_MS &amp;&amp; (sourceLocal == null || sourceServer.updatedAtMs &gt; sourceLocal.lastPlayedAt + MIRROR_STALE_SLACK_MS)</ID>
+    <ID>ComplexCondition:ProgressSync.kt:local != null &amp;&amp; local.mirrored &amp;&amp; local.isFinished == server.isFinished &amp;&amp; kotlin.math.abs(local.positionMs - server.positionMs) &lt;= MIRROR_ECHO_MS</ID>
+    <ID>ComplexCondition:ProgressSync.kt:newer &amp;&amp; (!existingUserMark || (existing.markedFinished == false &amp;&amp; isFinishedAt(incoming.positionMs, incoming.durationMs)))</ID>
+    <ID>ComplexCondition:ProgressSync.kt:pending.markedFinished == true &amp;&amp; pending.mirrorOf == null &amp;&amp; server != null &amp;&amp; !server.isFinished</ID>
+    <ID>ComplexCondition:UpNextAdvancer.kt:UpNextAdvancer$bookId != null &amp;&amp; claimed == null &amp;&amp; state.isPlaying &amp;&amp; state.error == null</ID>
+    <ID>EmptyElseBlock:BookSelectionViewModelTest.kt:BookSelectionViewModelTest$if (id == "b51") gate.await()</ID>
+    <ID>EmptyElseBlock:FastScrollTest.kt:FastScrollTest$if (acc.lastOrNull() != c) acc += c</ID>
+    <ID>EmptyElseBlock:PendingProgressFlusherTest.kt:PendingProgressFlusherTest$if (it == "a") gate.await()</ID>
+    <ID>EmptyElseBlock:ServerRepositoryTest.kt:ServerRepositoryTest.FakeDao$if (failInsert) error("disk full")</ID>
+    <ID>FunctionNaming:MainViewController.kt:fun MainViewController</ID>
+    <ID>LoopWithTooManyJumpStatements:BookRepositoryImpl.kt:BookRepositoryImpl$for</ID>
+    <ID>LoopWithTooManyJumpStatements:BulkActions.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:ContinueSeries.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:CoverBytesLoader.kt:CoverBytesLoader$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DownloadLengthFiller.kt:DownloadLengthFiller$for</ID>
+    <ID>LoopWithTooManyJumpStatements:FastScroller.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:FinishedDownloads.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:InProcessDownloadScheduler.kt:InProcessDownloadScheduler$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ListeningStatsImporter.kt:ListeningStatsImporter$for</ID>
+    <ID>LoopWithTooManyJumpStatements:MergedLibraryTest.kt:MergedLibraryTest$for</ID>
+    <ID>LoopWithTooManyJumpStatements:MergedSources.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:PendingProgressFlusher.kt:PendingProgressFlusher$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PlexConnections.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:ProgressMirrorPusher.kt:ProgressMirrorPusher$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SourceChoiceText.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:StatsRules.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:StreamAuth.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:UpNext.kt:for</ID>
+    <ID>NewLineAtEndOfFile:BookPress.kt:com.chapterplayer.ui.components.BookPress.kt</ID>
+    <ID>NewLineAtEndOfFile:CoverOverlays.kt:com.chapterplayer.ui.components.CoverOverlays.kt</ID>
+    <ID>NewLineAtEndOfFile:StatsText.kt:com.chapterplayer.domain.stats.StatsText.kt</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:BookDetailsViewModel.kt:BookDetailsViewModel$IllegalStateException()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:BookQuickActionsTest.kt:BookQuickActionsTest$IllegalStateException()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:BookSelectionViewModel.kt:BookSelectionViewModel$IllegalStateException()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:PlayerMenuViewModel.kt:PlayerMenuViewModel$IllegalStateException()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:ServerSyncStatusTest.kt:ServerSyncStatusTest$IllegalStateException()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:StartMessageTest.kt:StartMessageTest$RuntimeException()</ID>
+    <ID>TooGenericExceptionThrown:ServerProgressRefresherTest.kt:ServerProgressRefresherTest$throw RuntimeException("down")</ID>
+    <ID>UnusedParameter:LibraryLayouts.kt:layout: LibraryLayout</ID>
+    <ID>UnusedParameter:ListenWidget.kt:context: Context</ID>
+    <ID>VariableNaming:AudioFocusStartWatchTest.kt:AudioFocusStartWatchTest$private val T0 = 100_000L</ID>
+    <ID>VariableNaming:BookRepositoryMarkFinishedTest.kt:BookRepositoryMarkFinishedTest.MockAbs$private val FIRST_ITEM = "li_1"</ID>
+    <ID>VariableNaming:JellyfinSetupHandlerTest.kt:JellyfinSetupHandlerTest$private val QC_CODE = "482916"</ID>
+    <ID>VariableNaming:JellyfinSetupHandlerTest.kt:JellyfinSetupHandlerTest$private val QC_SECRET = "feedfacefeedfacefeedfacefeedface"</ID>
+  </CurrentIssues>
+</SmellBaseline>

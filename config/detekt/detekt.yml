@@ -1,0 +1,44 @@
+# Project settings on top of detekt's defaults (build upon default config, review R14). Only what differs is listed.
+# The size rules stay off here: R13 (the class refactor) is the plan for long classes, and the baseline holds today's findings.
+complexity:
+  LongMethod:
+    active: false
+  LargeClass:
+    active: false
+  LongParameterList:
+    active: false
+  TooManyFunctions:
+    active: false
+  CyclomaticComplexMethod:
+    active: false
+  NestedBlockDepth:
+    active: false
+empty-blocks:
+  EmptyFunctionBlock:
+    # The test doubles and the default callbacks are no-ops on purpose.
+    ignoreOverridden: true
+exceptions:
+  # The project's rule is catch Exception, rethrow CancellationException, and keep going (see the playback and settings code):
+  # these two rules would flag that on purpose.
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: false
+naming:
+  FunctionNaming:
+    # Composables are PascalCase and test names are sentences in backticks.
+    ignoreAnnotated: ['Composable', 'Test']
+  MatchingDeclarationName:
+    # Several small related classes live in one file on purpose.
+    active: false
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false
+  ReturnCount:
+    active: false
+  ThrowsCount:
+    active: false
+  WildcardImport:
+    active: false

@@ -1,0 +1,118 @@
+name: Release
+
+# Pushing a tag like v0.5.5 builds the signed release APK and app bundle and attaches them to a GitHub Release with the
+# notes for that version (review R12). Nobody signs by hand. See docs/RELEASING.md for the steps and the secrets.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Signed APK and bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The tagged commit is on main
+        # A release is only ever built from code that passed the pull request checks.
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+
+      - name: CI passed on the tagged commit
+        # The pull request checks ran on this commit when it merged to main: do not publish what failed or is still running.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for job in "Build & unit test" "iOS framework & app shell"; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq "[.check_runs[] | select(.name == \"$job\")] | last | .conclusion // \"none\"")
+            if [ "$result" != "success" ]; then echo "::error::'$job' is '$result' on $GITHUB_SHA; wait for green CI on main, then tag again"; exit 1; fi
+          done
+
+      - name: Check the tag against the app version and write the notes
+        run: bash scripts/release-notes.sh "$TAG" > release-notes.md
+
+      - name: The version code went up since the last release
+        # A phone refuses an update with the same versionCode, and Play rejects a bundle that repeats one.
+        run: |
+          code() { sed -n 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -1; }
+          now=$(code < androidApp/build.gradle.kts)
+          previous=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vx "$TAG" | head -1)
+          if [ -n "$previous" ]; then
+            before=$(git show "$previous:androidApp/build.gradle.kts" | code)
+            echo "versionCode $now (was $before at $previous)"
+            [ "$now" -gt "$before" ] || { echo "::error::versionCode $now is not above $before at $previous; bump it"; exit 1; }
+          fi
+
+      - name: Check the signing secrets are set
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::The repository secret RELEASE_$name is not set (docs/RELEASING.md)"; exit 1; fi
+          done
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the signed APK and bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          CHAPTERPLAYER_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          CHAPTERPLAYER_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          CHAPTERPLAYER_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export CHAPTERPLAYER_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease --stacktrace
+
+      - name: Check the APK is signed and name the files
+        run: |
+          version="${TAG#v}"
+          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
+          aab=androidApp/build/outputs/bundle/release/androidApp-release.aab
+          [ -f "$apk" ] && [ -f "$aab" ] || { echo "::error::The release build did not make a signed APK and a bundle"; exit 1; }
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --verbose "$apk"
+          jarsigner -verify "$aab" | tee jarsigner.txt
+          grep -q "jar verified" jarsigner.txt || { echo "::error::The bundle is not signed"; exit 1; }
+          mkdir release-files
+          cp "$apk" "release-files/ChapterPlayer-$version.apk"
+          cp "$aab" "release-files/ChapterPlayer-$version.aab"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          # Safe to re-run after a partial failure: an existing release gets its files and notes replaced.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-files/* --clobber
+            gh release edit "$TAG" --title "ChapterPlayer $version" --notes-file release-notes.md
+          else
+            gh release create "$TAG" release-files/* --verify-tag --title "ChapterPlayer $version" --notes-file release-notes.md
+          fi

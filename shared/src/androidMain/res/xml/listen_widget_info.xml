@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Listen: Resume, then the playback controls. Placed at four by two cells (the wide card). One row tall it is the
+  slim bar from three cells (the mini bar when very low or two cells wide), two cells wide and taller the square,
+  three cells and two rows the wide card, three rows the large card (layout buckets: LISTEN_BUCKETS).
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_listen_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:previewImage="@drawable/widget_preview_listen"
+    android:previewLayout="@layout/widget_listen_preview"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />
