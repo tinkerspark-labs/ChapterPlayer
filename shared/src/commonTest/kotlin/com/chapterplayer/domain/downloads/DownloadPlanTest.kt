@@ -7,6 +7,37 @@ import kotlin.test.assertTrue
 
 class DownloadPlanTest {
 
+    private fun file(ino: String, size: Long, durationMs: Long) = PlannedFile(ino, "$ino.m4b", size, 0, durationMs)
+
+    @Test
+    fun `two files with the same size and the same length are duplicates`() {
+        assertTrue(hasDuplicateAudioFiles(listOf(file("1", 900, 60_000), file("2", 900, 60_000))))
+    }
+
+    @Test
+    fun `files that differ in size or in length are not duplicates`() {
+        assertFalse(hasDuplicateAudioFiles(listOf(file("1", 900, 60_000), file("2", 901, 60_000))))
+        assertFalse(hasDuplicateAudioFiles(listOf(file("1", 900, 60_000), file("2", 900, 61_000))))
+    }
+
+    @Test
+    fun `an unknown length is never enough to call two files duplicates`() {
+        assertFalse(hasDuplicateAudioFiles(listOf(file("1", 900, 0), file("2", 900, 0))))
+    }
+
+    @Test
+    fun `one file or none has no duplicates`() {
+        assertFalse(hasDuplicateAudioFiles(listOf(file("1", 900, 60_000))))
+        assertFalse(hasDuplicateAudioFiles(emptyList()))
+    }
+
+    @Test
+    fun `a duplicate pair among several different files is found`() {
+        assertTrue(
+            hasDuplicateAudioFiles(listOf(file("1", 500, 10_000), file("2", 700, 20_000), file("3", 700, 20_000)))
+        )
+    }
+
     @Test
     fun `files are sorted by index and numbered from zero`() {
         val planned = planFiles(

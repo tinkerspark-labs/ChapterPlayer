@@ -7,8 +7,11 @@ import com.chapterplayer.data.remote.abs.AbsAuthorizer
 import com.chapterplayer.data.remote.abs.dto.toAudioFileEntries
 import com.chapterplayer.data.remote.abs.dto.toBookDetails
 import com.chapterplayer.data.source.toServerItemId
+import com.chapterplayer.domain.downloads.hasDuplicateAudioFiles
 import com.chapterplayer.domain.downloads.planFiles
 import io.ktor.http.HttpHeaders
+
+private const val DUPLICATE_AUDIO = "The server lists this book's audio twice. Remove the duplicate files in Audiobookshelf."
 
 /**
  * Audiobookshelf downloads: the files are the item's `audioFiles` (`GET /api/items/{id}`), each fetched from
@@ -23,7 +26,10 @@ class AbsDownloadSource(
 
     override suspend fun plan(server: ServerConfig, bookId: String): SourcePlan {
         val item = authorizer.authorized(server) { bearer -> api.getItem(server.baseUrl, bearer, bookId.toServerItemId()) }
-        return SourcePlan(planFiles(item.toAudioFileEntries()), item.toBookDetails().chapters)
+        val files = planFiles(item.toAudioFileEntries())
+        // Two copies of every file (a library holding the same book twice): the server serves only one, so stop now.
+        if (hasDuplicateAudioFiles(files)) return SourcePlan(emptyList(), emptyList(), failure = DUPLICATE_AUDIO)
+        return SourcePlan(files, item.toBookDetails().chapters)
     }
 
     override suspend fun <T> authorized(server: ServerConfig, bookId: String, fileId: String, fetch: suspend (FileFetch) -> T): T {

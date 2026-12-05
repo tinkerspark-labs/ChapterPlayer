@@ -313,6 +313,37 @@ class BookDownloaderTest {
     }
 
     @Test
+    fun `a file the server lists but cannot find fails with a text that says so`() = runBlocking {
+        val rig = rig(fakeServer(file = { _, _ -> respond("", HttpStatusCode.NotFound) }))
+
+        val result = rig.downloader.run(bookId) as BookResult.Failed
+
+        assertEquals("The server lists a file it cannot find. Check the book's files on the server.", result.message)
+        assertEquals(result.message, rig.dao.downloads.value.single().error)
+    }
+
+    @Test
+    fun `a book whose audio the server lists twice fails at once, before any file is requested`() = runBlocking {
+        val twice = """
+            {"id":"li_1","media":{"audioFiles":[
+              {"index":1,"ino":"11","duration":600.0,"metadata":{"filename":"A.m4b","size":3000}},
+              {"index":2,"ino":"12","duration":600.0,"metadata":{"filename":"B.m4b","size":3000}}
+            ]}}
+        """.trimIndent()
+        val fake = FakeAbs { respond(twice, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) }
+        val rig = rig(fake, books = FakeBookDao(book(coverUrl = null)))
+
+        val result = rig.downloader.run(bookId) as BookResult.Failed
+
+        assertEquals("The server lists this book's audio twice. Remove the duplicate files in Audiobookshelf.", result.message)
+        assertEquals(DownloadStatus.FAILED.name, rig.status())
+        assertEquals(result.message, rig.dao.downloads.value.single().error)
+        assertTrue(rig.dao.files.value.isEmpty())
+        assertTrue(fake.requests.none { it.url.encodedPath.contains("/file/") })
+        assertTrue(rig.sleeps.isEmpty())
+    }
+
+    @Test
     fun `a book with no downloadable files fails`() = runBlocking {
         val fake = FakeAbs { respond("""{"id":"li_1","media":{"audioFiles":[]}}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) }
         val rig = rig(fake)

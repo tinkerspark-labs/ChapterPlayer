@@ -55,6 +55,16 @@ fun planFiles(entries: List<AudioFileEntry>): List<PlannedFile> {
 }
 
 /**
+ * True when two planned files have the same size and the same, known length (to the millisecond): the server lists
+ * one recording twice (for example a library that holds two copies of every book). Different audio never matches
+ * both, and a file with an unknown length (0) is never called a duplicate on size alone.
+ */
+fun hasDuplicateAudioFiles(files: List<PlannedFile>): Boolean {
+    val seen = HashSet<Pair<Long, Long>>()
+    return files.any { it.durationMs > 0L && !seen.add(it.totalBytes to it.durationMs) }
+}
+
+/**
  * A name that stays inside the folder it is put in: only the last path segment is kept, and control
  * characters, colons, parent steps ("..") and leading dots are removed. Never empty ("file" instead).
  */

@@ -392,7 +392,7 @@ class FileDownloader(
         const val NO_FOLDER = "Cannot create the download folder"
         const val MOVED = "The download moved to another address"
         const val FORBIDDEN = "The server refused the download"
-        const val NOT_FOUND = "The file is no longer on the server"
+        const val NOT_FOUND = "The server lists a file it cannot find. Check the book's files on the server."
         const val REFUSED = "The server refused the download"
     }
 }

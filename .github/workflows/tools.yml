@@ -37,6 +37,8 @@ jobs:
         run: python3 -m unittest discover -v -s tools/metadata-sync/tests
 
       - name: Run the public export tests (throwaway git repositories)
+        # The public copy leaves this tool out, so the step runs only where the tool is.
+        if: hashFiles('tools/public-export/tests/test_public_export.py') != ''
         run: python3 -m unittest discover -v -s tools/public-export/tests
 
   converter:

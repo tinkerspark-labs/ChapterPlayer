@@ -2,6 +2,10 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.7 (5 December 2026)
+**Fixed**
+- **Downloads from Audiobookshelf:** when the server lists a book's audio twice (a library that holds two copies of every book), the download now stops at once and says so: "The server lists this book's audio twice. Remove the duplicate files in Audiobookshelf." Before, it ran to 50% and failed with "The file is no longer on the server", and Try again failed at once. A file the server lists but cannot find now says "The server lists a file it cannot find. Check the book's files on the server."
+
 ## 0.5.6 (29 November 2026)
 **New**
 - **Sort:** the Library has a Sort button next to Filter: Recently added, Recently played, Title, Author, Length, Release year and Date downloaded, with Reverse order. Release year fills in after a refresh (pull down on the Library).
