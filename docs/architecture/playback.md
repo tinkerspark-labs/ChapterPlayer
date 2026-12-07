@@ -112,6 +112,13 @@ Keep it current when this area changes.
 - Both go into the Report a problem text.
 - A killed process leaves no `service destroyed` line, which is itself the sign. iOS binds no-op stand-ins.
 
+## Start timing (slow resume)
+
+- Each step of `PlaybackStarter.start` is logged to `ProblemLog` as `start: <step> (+N ms)`, N counted from the start of that start; `AndroidPlaybackController.loadLocked` adds `load: ... (session and files took N ms)` and `load: player prepared (+N ms)`.
+- Report a problem and the debug log include them. The gap between two lines is that step: finding the position asks the servers (up to 4 s), a downloaded book online also opens a server session (30 s timeouts).
+
+- Fast resume: a downloaded ABS or Jellyfin book online with a known start and file lengths plays from its files at once (`AndroidPlaybackController.fromPhone`); the server session opens in the background (`openSessionLater`, log `session later: ...`) and `CurrentBook.attachSession` adds it, else it is closed. Before, the awaited session took about 6 s. Plex and an unknown start still wait.
+
 ## Overnight setting
 
 - Overnight setting (R36): Settings, Listening has a "Keep playing overnight" row (`BatterySetting`, `data/permissions`; Android `AndroidBatterySetting`).

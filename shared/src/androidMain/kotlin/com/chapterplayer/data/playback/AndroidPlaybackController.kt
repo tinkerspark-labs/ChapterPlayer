@@ -18,6 +18,7 @@ import com.chapterplayer.data.diagnostics.PlaybackJournal
 import com.chapterplayer.data.diagnostics.ProblemLog
 import com.chapterplayer.data.downloads.LocalBookFiles
 import com.chapterplayer.data.model.AudioBook
+import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.repository.BookRepository
 import com.chapterplayer.domain.covers.bookArtworkUri
 import com.chapterplayer.domain.covers.coverAuthority
@@ -156,11 +157,12 @@ class AndroidPlaybackController(
         loadLock.withLock { loadLocked(book, startMs, origin) }
 
     private suspend fun loadLocked(book: AudioBook, startMs: Long, origin: AudioOrigin) {
+        val began = kotlin.time.TimeSource.Monotonic.markNow()
         val started = when (origin) {
             AudioOrigin.Server -> streamed(openSession(book))
-            is AudioOrigin.Phone -> fromPhone(book, origin)
+            is AudioOrigin.Phone -> fromPhone(book, startMs, origin)
         }
-        ProblemLog.add("load: ${origin::class.simpleName} tracks=${started.tracks.size} session=${if (started.session != null) "yes" else "no"}")
+        ProblemLog.add("load: ${origin::class.simpleName} tracks=${started.tracks.size} session=${if (started.session != null) "yes" else "no"} (session and files took ${began.elapsedNow().inWholeMilliseconds} ms)")
         if (started.tracks.isEmpty()) {
             // A start that does not happen leaves the server's progress where it was: close at the session's own start.
             started.session?.let { closeSession(it, it.startPositionMs) }
@@ -203,11 +205,25 @@ class AndroidPlaybackController(
                 throw e
             }
         }
+        ProblemLog.add("load: player prepared (+${began.elapsedNow().inWholeMilliseconds} ms)")
         if (failure != null) ProblemLog.add("load: the player rejected the items: ${failure::class.simpleName}")
         if (failure != null) throw PlaybackStartException("Could not start the player")
         error = null
         lastTickAt = null
         publish()
+        if (origin is AudioOrigin.Phone && origin.openSession && started.session == null) openSessionLater(book)
+    }
+
+    /** The server session of a downloaded book that began playing without waiting for it: opened now, attached when ready. */
+    private fun openSessionLater(book: AudioBook) {
+        appScope.launch {
+            val began = kotlin.time.TimeSource.Monotonic.markNow()
+            val opened = repository.startPlayback(book.id).getOrNull()
+            ProblemLog.add("session later: ${if (opened != null) "opened" else "not opened"} (+${began.elapsedNow().inWholeMilliseconds} ms)")
+            if (opened == null) return@launch
+            // The loaded book is changed on the main thread only (see loadLocked); a session nobody wants is closed.
+            if (!withContext(Dispatchers.Main) { loaded.attachSession(opened) }) closeSession(opened, opened.startPositionMs)
+        }
     }
 
     private suspend fun openSession(book: AudioBook): PlaybackSession =
@@ -220,7 +236,13 @@ class AndroidPlaybackController(
      * A downloaded book: the audio is always the files on the phone. Online a session is opened as well, so listening
      * syncs live; when that fails the book plays without one and the progress queue reports it later.
      */
-    private suspend fun fromPhone(book: AudioBook, origin: AudioOrigin.Phone): PlayableBook {
+    private suspend fun fromPhone(book: AudioBook, startMs: Long, origin: AudioOrigin.Phone): PlayableBook {
+        // A known start and known file lengths: play from the files at once; the server session opens in the background
+        // ([openSessionLater]) and is attached when it arrives. Plex keeps the wait (its session decides the track timeline).
+        // shortcut: the file lengths are not learnt from the late session, only on the next start; upgrade if that matters.
+        if (origin.openSession && startMs >= 0L && book.source != ServerSource.PLEX) {
+            playableFromPhone(book, origin.files, null, ::fileUri)?.let { return it }
+        }
         var sessionFailure: Throwable? = null
         val session = if (origin.openSession) {
             repository.startPlayback(book.id).getOrElse { failure ->

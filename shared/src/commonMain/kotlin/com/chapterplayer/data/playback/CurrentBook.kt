@@ -31,6 +31,16 @@ class CurrentBook {
         lastPositionMs = startPositionMs
     }
 
+    /**
+     * A server [session] that opened after the book began playing from its files: kept only when the same book is still
+     * loaded and has none. False means the caller closes the session.
+     */
+    fun attachSession(session: PlaybackSession): Boolean {
+        val current = book?.takeIf { it.session == null && it.bookId == session.bookId } ?: return false
+        book = current.copy(session = session)
+        return true
+    }
+
     /** Notes the position of the loaded book; ignored when nothing is loaded. */
     fun seen(positionMs: Long) {
         if (book != null) lastPositionMs = positionMs

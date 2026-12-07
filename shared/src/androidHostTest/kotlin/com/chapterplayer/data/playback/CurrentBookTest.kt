@@ -37,6 +37,34 @@ class CurrentBookTest {
     }
 
     @Test
+    fun `a session that opens later is attached to the downloaded book playing without one`() {
+        val b = CurrentBook()
+        val offline = session.copy(session = null)
+        b.begin(offline, spans)
+        val late = session.session!!
+
+        assertTrue(b.attachSession(late))
+
+        assertEquals(late, b.session)
+        assertEquals(offline.copy(session = late), b.book)
+        assertEquals(offline.copy(session = late) to 0L, b.end()) // ending hands it back, so it is closed
+    }
+
+    @Test
+    fun `a late session is refused when the book is gone, another book or already has a session`() {
+        val late = session.session!!
+        val b = CurrentBook()
+        assertFalse(b.attachSession(late)) // nothing loaded
+
+        b.begin(session.copy(bookId = "abs_other", session = null), spans)
+        assertFalse(b.attachSession(late)) // another book is loaded now
+
+        b.begin(session, spans)
+        assertFalse(b.attachSession(late.copy(sessionId = "second"))) // it already has one
+        assertEquals(late, b.session)
+    }
+
+    @Test
     fun `nothing is loaded until a book begins`() {
         val b = CurrentBook()
         assertFalse(b.isLoaded)

@@ -2,6 +2,11 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.9 (8 December 2026)
+**Fixed**
+- **Resuming a downloaded book is much faster:** it starts playing from the files on the phone at once instead of waiting several seconds for the server (about 0.7 s instead of 6.7 s in a test). The server's listening session opens in the background a moment later.
+- **Report a problem** now shows how long each step of starting a book took, to help find slow starts.
+
 ## 0.5.8 (7 December 2026)
 **Fixed**
 - **Downloads from Audiobookshelf:** the "lists this book's audio twice" check now needs every file to have a twin, so a book cut into equal parts is never refused by mistake.

@@ -1,5 +1,6 @@
 package com.chapterplayer.data.playback
 
+import com.chapterplayer.data.diagnostics.ProblemLog
 import com.chapterplayer.data.downloads.LocalFile
 import com.chapterplayer.data.model.ReadingProgress
 import com.chapterplayer.testing.FakeLocalBookFiles
@@ -28,6 +29,22 @@ class PlaybackStarterTest {
     private val local = FakeLocalBookFiles()
     private val starter = PlaybackStarter(controller, repo, settings, connectivity, local)
     private val downloaded = listOf(LocalFile("11", "/d/a/11.m4b", 100_000L, "audio/mp4"))
+
+    @Test
+    fun `every step of a start is logged with the milliseconds since it began`() = runTest {
+        var now = 1_000L
+        starter.clock = { now.also { now += 50L } }
+        ProblemLog.clear()
+
+        starter.start(book, 0L)
+
+        val steps = ProblemLog.snapshot().filter { it.startsWith("start:") }
+        assertTrue(steps.size >= 4, steps.toString())
+        assertTrue(steps.all { Regex("""\(\+\d+ ms\)$""").containsMatchIn(it) }, steps.toString())
+        // The fake clock moves 50 ms per reading: the last step shows more time than the first.
+        fun ms(line: String) = Regex("""\+(\d+) ms""").find(line)!!.groupValues[1].toLong()
+        assertTrue(ms(steps.last()) > ms(steps.first()), steps.toString())
+    }
 
     @Test
     fun `an explicit position is used as given, even when progress exists`() = runTest {

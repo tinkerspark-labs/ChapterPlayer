@@ -113,24 +113,27 @@ class PlaybackStarter(
             continueLoaded()
             return Result.success(Unit)
         }
+        // Each step of a start is logged with the milliseconds since it began, so a report shows which step is slow.
+        val began = clock()
+        fun note(step: String) = ProblemLog.add("start: $step (+${clock() - began} ms)")
         val online = isOnline()
         val files = downloadedFiles(book.id)
         val copy = if (files != null) LocalCopy.COMPLETE else LocalCopy.NONE
         val downloadedOnly = !ignoreDownloadedOnly && downloadedOnly()
-        ProblemLog.add("start: online=$online downloaded=${files != null} downloadedOnly=$downloadedOnly explicitPosition=${atMs != null}")
+        note("online=$online downloaded=${files != null} downloadedOnly=$downloadedOnly explicitPosition=${atMs != null}")
         val origin = when (val source = choosePlaybackSource(copy, online, downloadedOnly)) {
             PlaybackSource.Stream -> AudioOrigin.Server
             PlaybackSource.Local -> AudioOrigin.Phone(files!!, openSession = online)
             is PlaybackSource.Unavailable -> throw PlaybackStartException(source.reason)
         }
-        ProblemLog.add("start: source=${origin::class.simpleName}")
+        note("source=${origin::class.simpleName}")
         val startMs = atMs ?: startFromProgress(book, online)
-        ProblemLog.add("start: loading at ${if (startMs <= 0L) "the beginning" else "a saved position"}")
+        note("position found, ${if (startMs <= 0L) "the beginning" else "a saved position"}")
         controller.load(book, startMs, origin)
-        ProblemLog.add("start: loaded, applying speed and playing")
+        note("loaded, applying speed and playing")
         applySavedSpeed(book.id)
         controller.play()
-        ProblemLog.add("start: play asked")
+        note("play asked")
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
