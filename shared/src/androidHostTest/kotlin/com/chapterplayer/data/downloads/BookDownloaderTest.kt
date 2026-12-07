@@ -1,5 +1,6 @@
 package com.chapterplayer.data.downloads
 
+import com.chapterplayer.data.diagnostics.ProblemLog
 import com.chapterplayer.data.local.dao.BookDao
 import com.chapterplayer.data.local.dao.DownloadDao
 import com.chapterplayer.data.local.entity.BookEntity
@@ -320,6 +321,18 @@ class BookDownloaderTest {
 
         assertEquals("The server lists a file it cannot find. Check the book's files on the server.", result.message)
         assertEquals(result.message, rig.dao.downloads.value.single().error)
+    }
+
+    @Test
+    fun `a failed download leaves the file position and the reason in the problem log`() = runBlocking {
+        ProblemLog.clear()
+        val rig = rig(fakeServer(file = { _, _ -> respond("", HttpStatusCode.NotFound) }))
+
+        rig.downloader.run(bookId)
+
+        val lines = ProblemLog.snapshot()
+        assertTrue("download failed at file 1 of 2" in lines, lines.toString())
+        assertTrue(lines.any { it.startsWith("download failed: The server lists a file it cannot find") }, lines.toString())
     }
 
     @Test

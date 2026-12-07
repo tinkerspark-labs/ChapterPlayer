@@ -55,13 +55,14 @@ fun planFiles(entries: List<AudioFileEntry>): List<PlannedFile> {
 }
 
 /**
- * True when two planned files have the same size and the same, known length (to the millisecond): the server lists
- * one recording twice (for example a library that holds two copies of every book). Different audio never matches
- * both, and a file with an unknown length (0) is never called a duplicate on size alone.
+ * True when every planned file has an equal twin (the same size and the same, known length to the millisecond): the
+ * server lists the whole book twice (a library that holds two copies of every book). One twin pair is not enough: a
+ * book cut into equal constant-bitrate parts has equal files too, but its last part is shorter and has no twin. A file
+ * with an unknown length (0) has no twin.
  */
 fun hasDuplicateAudioFiles(files: List<PlannedFile>): Boolean {
-    val seen = HashSet<Pair<Long, Long>>()
-    return files.any { it.durationMs > 0L && !seen.add(it.totalBytes to it.durationMs) }
+    val copies = files.groupingBy { it.totalBytes to it.durationMs }.eachCount()
+    return files.size >= 2 && files.all { it.durationMs > 0L && copies.getValue(it.totalBytes to it.durationMs) >= 2 }
 }
 
 /**

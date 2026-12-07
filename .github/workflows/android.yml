@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Nothing here writes to the repository: the token only reads it, whatever the repository's default is.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # A newer push cancels the older run of a pull request only. A run on main always finishes, so every commit there has a result.

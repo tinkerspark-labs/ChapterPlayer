@@ -2,6 +2,11 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.8 (7 December 2026)
+**Fixed**
+- **Downloads from Audiobookshelf:** the "lists this book's audio twice" check now needs every file to have a twin, so a book cut into equal parts is never refused by mistake.
+- **Report a problem:** a download that stops for good now adds which file it stopped at and why.
+
 ## 0.5.7 (5 December 2026)
 **Fixed**
 - **Downloads from Audiobookshelf:** when the server lists a book's audio twice (a library that holds two copies of every book), the download now stops at once and says so: "The server lists this book's audio twice. Remove the duplicate files in Audiobookshelf." Before, it ran to 50% and failed with "The file is no longer on the server", and Try again failed at once. A file the server lists but cannot find now says "The server lists a file it cannot find. Check the book's files on the server."

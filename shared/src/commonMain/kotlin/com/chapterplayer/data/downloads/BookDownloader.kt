@@ -1,6 +1,7 @@
 package com.chapterplayer.data.downloads
 
 import com.chapterplayer.data.auth.SignInRequiredException
+import com.chapterplayer.data.diagnostics.ProblemLog
 import com.chapterplayer.data.local.dao.BookDao
 import com.chapterplayer.data.local.dao.DownloadDao
 import com.chapterplayer.data.local.entity.DownloadFileEntity
@@ -237,6 +238,7 @@ class BookDownloader(
                         return Step.Again(progressed || moved)
                     }
                     is FileResult.Failed -> {
+                        ProblemLog.add("download failed at file ${index + 1} of ${rows.size}")
                         if (result.replan) dropPlan()
                         return Step.Failed(result.message)
                     }
@@ -361,6 +363,7 @@ class BookDownloader(
         dao.updateStatusIf(bookId, from.map { it.name }, to.name, error, nowMs()) > 0
 
     private suspend fun fail(bookId: String, message: String): BookResult {
+        ProblemLog.add("download failed: $message") // fixed texts only, so the problem report shows why
         moveStatus(bookId, listOf(DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING), DownloadStatus.FAILED, message)
         return BookResult.Failed(message)
     }

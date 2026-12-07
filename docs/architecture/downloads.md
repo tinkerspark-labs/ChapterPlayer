@@ -14,7 +14,8 @@ Keep it current when this area changes.
     - its own Ktor client with no request timeout, a stall check before and after the headers, the source adds the credential per request (ABS refresh once on 401), no redirect to another host, disk errors fail instead of retrying;
     - a request that cannot connect asks the source for a new address (`afterConnectionFailure`, Plex: `PlexConnectionManager.afterFailure`) and resumes the same `.part` there with Range
 - Audiobookshelf: files from `GET /api/items/{id}` audioFiles, `/api/items/{id}/file/{ino}/download` with the bearer.
-  - A book whose audio the server lists twice (two files with the same size and the same known length, `hasDuplicateAudioFiles`; seen with a library holding two copies of every book, where the server lists both but serves one) is refused at plan time with "The server lists this book's audio twice. Remove the duplicate files in Audiobookshelf."
+  - A book whose audio the server lists twice (every file has an equal twin, same size and same known length: `hasDuplicateAudioFiles`; a library holding two copies of every book) is refused at plan time with "The server lists this book's audio twice. Remove the duplicate files in Audiobookshelf." A book cut into equal parts with a shorter last part is not one.
+  - Every download that stops for good adds two lines to the problem log (the file position, and the fixed reason), so the "Report a problem" text shows why.
   - A 404 on a file fails the book and replans ("The server lists a file it cannot find. Check the book's files on the server.").
 
 ## Plex downloads

@@ -32,9 +32,21 @@ class DownloadPlanTest {
     }
 
     @Test
-    fun `a duplicate pair among several different files is found`() {
+    fun `a library that holds every file twice is a duplicate`() {
         assertTrue(
-            hasDuplicateAudioFiles(listOf(file("1", 500, 10_000), file("2", 700, 20_000), file("3", 700, 20_000)))
+            hasDuplicateAudioFiles(
+                listOf(
+                    file("1", 500, 10_000), file("2", 700, 20_000), file("3", 500, 10_000), file("4", 700, 20_000),
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `a book cut into equal parts with a shorter last part is not a duplicate`() {
+        // Constant-bitrate parts of the same length have the same size: equal twins, but the last part has none.
+        assertFalse(
+            hasDuplicateAudioFiles(listOf(file("1", 900, 60_000), file("2", 900, 60_000), file("3", 400, 26_000)))
         )
     }
 
