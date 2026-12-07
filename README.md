@@ -4,7 +4,18 @@
 
 An audiobook player for the places your books already live: **Audiobookshelf**, **Jellyfin** and **Plex** (Audible is skipped for now). Chapter-first playback, progress that follows you between devices and servers, downloads for offline listening, car and widget support.
 
-> **Work in progress (version 0.5.6).** ChapterPlayer is under active development. The Android app is feature-rich and used day to day by its author and a small group of testers; the iOS app compiles and runs its shared tests in CI but has never been run on a device. A Google Play release is planned; there is no store listing yet. Expect rough edges and changes.
+> **Work in progress (version 0.5.9).** ChapterPlayer is under active development. The Android app is feature-rich and used day to day by its author and a small group of testers; the iOS app compiles and runs its shared tests in CI but has never been run on a device. A Google Play release is planned; there is no store listing yet. Expect rough edges and changes.
+
+## Screenshots
+
+The screenshots use the demo server in `tools/demo-server`: an invented library with made-up books and generated covers.
+
+<p align="center">
+<img src="docs/images/screenshot-home.png" width="22%" alt="Home: the Resume card and Continue Series shelf">
+<img src="docs/images/screenshot-library.png" width="22%" alt="Library: a grid of covers with progress bars">
+<img src="docs/images/screenshot-details.png" width="22%" alt="Book details: Resume, Download and the chapter list">
+<img src="docs/images/screenshot-player.png" width="22%" alt="The player: chapter and book progress, skip and speed controls">
+</p>
 
 ## What it does
 

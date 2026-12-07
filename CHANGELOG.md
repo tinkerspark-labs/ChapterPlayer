@@ -2,6 +2,11 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.10 (8 December 2026)
+**Fixed**
+- **Listen widget with large text:** at a large system font size the widget now drops its extra lines (author, time left, progress) and shrinks the cover so the title and buttons are never cut off.
+- **Report a problem** now says whether Android lets the app run in the background without limits (to help with playback that stops overnight), and notes when the Plex account lookup was refused and the saved address was used.
+
 ## 0.5.9 (8 December 2026)
 **Fixed**
 - **Resuming a downloaded book is much faster:** it starts playing from the files on the phone at once instead of waiting several seconds for the server (about 0.7 s instead of 6.7 s in a test). The server's listening session opens in the background a moment later.

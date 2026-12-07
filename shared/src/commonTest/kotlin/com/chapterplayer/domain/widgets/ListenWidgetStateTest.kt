@@ -294,11 +294,13 @@ class ListenWidgetStateTest {
 
     @Test
     fun everyBucketFitsItsHeightAtLargeText() {
-        for (fontScale in listOf(1.0f, 1.3f)) for (b in LISTEN_BUCKETS) for (state in listOf(controls, resume)) {
-            val layout = listenLayout(b.widthDp, b.heightDp, state)
+        val misses = mutableListOf<String>()
+        for (fontScale in listOf(1.0f, 1.3f, 2.0f)) for (b in LISTEN_BUCKETS) for (state in listOf(controls, resume)) {
+            val layout = listenLayout(b.widthDp, b.heightDp, state, fontScale)
             val needed = listenContentHeightDp(layout, state, fontScale)
-            assertTrue(needed <= b.heightDp, "${b.name} ${state::class.simpleName} at font scale $fontScale needs $needed dp of ${b.heightDp}")
+            if (needed > b.heightDp) misses += "${b.name} ${state::class.simpleName} at font scale $fontScale needs $needed dp of ${b.heightDp}"
         }
+        assertTrue(misses.isEmpty(), misses.joinToString("; "))
     }
 
     @Test

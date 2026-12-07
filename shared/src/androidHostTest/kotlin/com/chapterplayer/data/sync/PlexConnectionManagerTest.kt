@@ -1,5 +1,6 @@
 package com.chapterplayer.data.sync
 
+import com.chapterplayer.data.diagnostics.ProblemLog
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.repository.ServerRepository
@@ -56,6 +57,7 @@ class PlexConnectionManagerTest {
     private var answers: (String) -> ConnectionProblem? = { null }
     private var lookedUp = 0
     private var lookupResult: PlexServerConnections? = null
+    private var lookupFailure: Exception? = null
     private val switches = mutableListOf<String>()
 
     private val store = DataStoreServerStatusStore(InMemoryPreferencesDataStore())
@@ -64,7 +66,7 @@ class PlexConnectionManagerTest {
         servers = servers,
         store = store,
         probe = { uri, machineId -> probed += uri to machineId; answers(uri) },
-        lookup = { lookedUp++; lookupResult },
+        lookup = { lookedUp++; lookupFailure?.let { e -> throw e }; lookupResult },
         nowMs = nowMs,
         io = UnconfinedTestDispatcher(testScheduler),
     ).also { it.onSwitched = { id -> switches += id } }
@@ -237,6 +239,18 @@ class PlexConnectionManagerTest {
         assertEquals(PlexCandidate(local.uri, PlexConnectionKind.SAVED), pick.winner)
         assertEquals(listOf<Pair<String, String?>>(local.uri to null), probed)
         assertEquals(emptyList<String>(), store.get("p1").verifiedUris)
+    }
+
+    @Test
+    fun `a refused plex tv lookup is logged and the saved address is used (review R1 note on a 401)`() = runTest {
+        lookupFailure = IllegalStateException("401")
+        ProblemLog.clear()
+        val m = manager(SavingServers(listOf(plex())))
+
+        val pick = assertNotNull(m.reprobe("p1"))
+
+        assertEquals(PlexCandidate(local.uri, PlexConnectionKind.SAVED), pick.winner)
+        assertTrue(ProblemLog.snapshot().any { "Plex account" in it && "saved address" in it && "IllegalStateException" in it }, ProblemLog.snapshot().toString())
     }
 
     @Test

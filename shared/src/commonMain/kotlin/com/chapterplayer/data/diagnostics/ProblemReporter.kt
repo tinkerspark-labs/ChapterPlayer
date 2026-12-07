@@ -2,6 +2,8 @@ package com.chapterplayer.data.diagnostics
 
 import com.chapterplayer.data.AppInfo
 import com.chapterplayer.data.local.dao.PendingProgressDao
+import com.chapterplayer.data.permissions.BatterySetting
+import com.chapterplayer.data.permissions.NoBatterySetting
 import com.chapterplayer.data.repository.ServerRepository
 import com.chapterplayer.data.sync.LibrarySyncCoordinator
 import com.chapterplayer.data.sync.ServerSyncPhase
@@ -21,6 +23,7 @@ class ProblemReporter(
     private val crashes: CrashStore,
     private val journal: PlaybackJournal = NoPlaybackJournal,
     private val exitReasons: ExitReasons = NoExitReasons,
+    private val battery: BatterySetting = NoBatterySetting,
     private val platform: () -> String = ::platformDescription,
 ) {
     suspend fun build(): String {
@@ -34,6 +37,7 @@ class ProblemReporter(
             ProblemReportInput(
                 appInfo.versionName, platform(), lines, queued, crashes.load(), ProblemLog.snapshot(),
                 exitReasons = safe { exitReasons.recent() }, journalLines = safe { journal.load() },
+                batteryUnrestricted = if (battery.available) battery.isUnrestricted() else null,
             )
         )
     }

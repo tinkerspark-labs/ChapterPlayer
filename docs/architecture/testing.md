@@ -21,6 +21,12 @@ Started by review finding R2 (no UI or screenshot tests; layout faults were only
   Robolectric runner: "1 selected", Select all gives "3 selected", the actions menu offers the mark and favourite
   rows and (outside the app's `LocalPlatformFeatures` provider) no Up next row, Close leaves the mode.
 
+## Emulator smoke test (R2, R41)
+
+- `androidApp/src/androidTest/.../DemoServerSmokeTest` (UI Automator) takes a fresh debug install through the real screens: Add a server, the demo server (`tools/demo-server`, address `10.0.2.2:13378`), sign in, pick the library, sync, and Home shows a demo book.
+- Locally: start the demo server, then `ANDROID_SERIAL=<emulator> ./gradlew :androidApp:connectedDebugAndroidTest` (Gradle installs the app fresh and removes it after; the test runs inside the app's process, so it cannot clear its own data). Passes in about 10 s on an Android 15 emulator.
+- CI: the `smoke` job in `.github/workflows/android.yml` starts the demo server and an API 34 emulator (no third-party action: `sdkmanager`, `avdmanager`, `emulator -no-window`, KVM enabled) and runs the same Gradle task; a failure uploads the reports and logs. It runs in the public mirror. NOT yet seen running there: the first export after this change shows whether the emulator boots in time.
+
 ## Screenshot tests by screen
 
 - **Player (R2 step 2, R25):** `ui/screenshots/PlayerScreenshotTest` draws `PlayerContent` (already stateless; the Up next sheet is a stand-in) playing with chapters and a sleep timer in dark and light, at font scale 2.0, with very long titles and an error banner, in landscape, at a tablet width and as a failed start: 8 goldens.
@@ -32,7 +38,7 @@ Started by review finding R2 (no UI or screenshot tests; layout faults were only
 - Covers are the app's placeholders (no Coil in the test).
 - **Add Server (R2 step 2):** `ui/screenshots/AddServerScreenshotTest` draws the internal `AbsAddSection` and `JellyfinAddSection` (they already take plain state, so no refactor was needed) for the Audiobookshelf form and its error, the Jellyfin form, the Quick Connect wait with a code and the libraries step, in dark, light and at font scale 2.0 (a tall window, since the page scrolls in the app):
   - 11 goldens.
-- Plex's section needs a refactor and is not covered.
+- Plex's section (`PlexAuthSection`, already stateless, now `internal`) is covered too: start (dark and light), waiting for the browser, checking the connection, connected with a note, and connected at font scale 2.0: 6 goldens. The server picker is a dialog and is not captured.
 - **Mini player (R2 step 2, R25):** `ui/screenshots/MiniPlayerScreenshotTest` draws `MiniPlayerContent` with a short and a very long title in dark and light, at font scale 2.0, in landscape (800 x 360 dp) and at a 10 inch tablet width (1280 x 800 dp): 5 goldens.
 - Nothing clipped; at scale 2.0 a long title shortens to one line (the full title is in the content description).
 - Each test can set its own window with `@Config(qualifiers = ...)`, the way to add tablet and landscape cases for other screens.

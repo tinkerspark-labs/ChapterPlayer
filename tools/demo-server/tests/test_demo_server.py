@@ -80,10 +80,16 @@ class DemoServerTest(unittest.TestCase):
 
     def test_everything_else_needs_the_token(self):
         for method, path in [("GET", "/api/libraries"), ("GET", "/api/me"), ("GET", "/api/items/li_demo01"),
-                             ("GET", "/api/items/li_demo01/cover"), ("POST", "/api/items/li_demo01/play"),
+                             ("POST", "/api/items/li_demo01/play"),
                              ("GET", "/api/items/li_demo01/file/900001")]:
             self.assertEqual(401, self.call(method, path, auth=False).status, path)
         self.assertEqual(401, self.call("GET", "/api/libraries", headers={"Authorization": "Bearer wrong"}, auth=False).status)
+
+    def test_a_cover_needs_no_token_as_on_a_real_server(self):
+        # The app's image loader sends no credential for an Audiobookshelf cover (review R41: this was the 401 on the emulator).
+        r = self.call("GET", "/api/items/li_demo01/cover", auth=False)
+        self.assertEqual((200, "image/png"), (r.status, r.headers["Content-Type"]))
+        self.assertEqual(404, self.call("GET", "/api/items/nope/cover", auth=False).status)
 
     def test_libraries_and_items_have_the_fixture_shapes(self):
         libs = self.call("GET", "/api/libraries").json()

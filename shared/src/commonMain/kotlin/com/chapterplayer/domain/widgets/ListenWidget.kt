@@ -231,7 +231,27 @@ object ListenDimens {
  * Back 15 / forward 30 and the chapter buttons appear only for a loaded book that allows them and only where they fit
  * ([listenButtonsRoomDp]); more buttons win over bigger ones, and side buttons are 48 dp where that still fits, else 40.
  */
-fun listenLayout(widthDp: Float, heightDp: Float, state: ListenWidgetState): ListenLayout {
+fun listenLayout(widthDp: Float, heightDp: Float, state: ListenWidgetState, fontScale: Float = 1f): ListenLayout {
+    val layout = listenLayoutForNormalText(widthDp, heightDp, state)
+    // Large system text: drop the optional lines, least important first, until the content fits the box (the buttons and
+    // the title always stay). Without a fit the last step is used.
+    val steps = listOf<(ListenLayout) -> ListenLayout>(
+        { it }, { it.copy(showAuthorAndChapter = false) }, { it.copy(showMeta = false) }, { it.copy(showSecondLine = false) },
+        { it.copy(showProgress = false) }, { it.copy(titleLines = 1) },
+    )
+    var fitted = layout
+    for (step in steps) {
+        fitted = step(fitted)
+        if (listenContentHeightDp(fitted, state, fontScale) <= heightDp) break
+    }
+    // Still too tall: the cover gives up the rest (never below a small thumbnail).
+    val excess = listenContentHeightDp(fitted, state, fontScale) - heightDp
+    return if (excess > 0f && fitted.coverDp > 0f) fitted.copy(coverDp = (fitted.coverDp - excess).coerceAtLeast(LISTEN_MIN_COVER_DP)) else fitted
+}
+
+private const val LISTEN_MIN_COVER_DP = 32f
+
+private fun listenLayoutForNormalText(widthDp: Float, heightDp: Float, state: ListenWidgetState): ListenLayout {
     val size = listenSize(widthDp, heightDp)
     val controls = state as? ListenWidgetState.Controls
     val book = state !is ListenWidgetState.Empty

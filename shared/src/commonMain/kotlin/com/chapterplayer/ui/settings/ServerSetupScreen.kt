@@ -377,7 +377,7 @@ fun ServerSetupScreen(
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun PlexAuthSection(
+internal fun PlexAuthSection(
     uiState: ServerSetupUiState,
     onSignIn: () -> Unit,
     onCancel: () -> Unit

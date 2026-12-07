@@ -113,7 +113,7 @@ class ListenWidgetReceiver : GlanceAppWidgetReceiver(), KoinComponent {
 @Composable
 internal fun ListenContent(context: Context, state: ListenWidgetState, cover: Bitmap?, colors: WidgetColors) {
     val width = LocalSize.current.width.value
-    val layout = listenLayout(width, LocalSize.current.height.value, state)
+    val layout = listenLayout(width, LocalSize.current.height.value, state, context.resources.configuration.fontScale)
     // The body opens the player while a book is loaded, else the app.
     val open = openAppIntent(context, openPlayer = state is ListenWidgetState.Controls)
     var body = cardModifier(colors)

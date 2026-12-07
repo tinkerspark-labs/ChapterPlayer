@@ -61,7 +61,9 @@ Keep it current when this area changes.
   - LARGE 200x250 (80 dp cover, two-line title, author and chapter, progress, back / forward at 48 dp) and LARGE_ROOMY 270x250 (112 dp cover, all five at 48 dp).
 - On a phone: 2x1 MINI_TALL, 3x1 BAR, 4x1 BAR_MID, 2x2 SQUARE, 3x2 WIDE, 4x2 WIDE_MID, 3x3 LARGE, 4x3 LARGE_ROOMY, 4x1 sideways MINI, 4x2 sideways BAR_ROOMY, 4x3 sideways WIDE_ROOMY (the test models the launcher's choice apart from the production code).
 - More buttons win over bigger ones; chapter buttons only with two chapters or more, skips only with a known length.
-- `listenContentHeightDp` (sizes in `ListenDimens`) is tested to fit every bucket at font scale 1.0 and 1.3 and the buttons each bucket shows are checked against widths worked by hand; font scale 2.0 (Android 14) can clip the lowest buckets (known limit).
+- `listenContentHeightDp` (sizes in `ListenDimens`) is tested to fit every bucket at font scale 1.0 and 1.3 and the buttons each bucket shows are checked against widths worked by hand;
+- `listenLayout` now takes the font scale (the widget passes the system's): at large text it drops the author and chapter line, the time left, the second line, the progress bar and a second title line, in that order, then shrinks the cover, until the content fits.
+- The fit test covers scale 2.0 for every bucket (it was the known limit).
 - Before Android 12 Glance ignores the progress bar's colours (the system tint shows).
 - Play in the Resume state is the headless widget Play (`WidgetPlayAction`); the controls are `Listen*Action` callbacks through `WidgetActions` (`previousChapter` / `nextChapter` use `remoteAction`), which act on the loaded book only (`runWidgetButton`, shared with Now Playing); the body opens the player while a book is loaded.
 

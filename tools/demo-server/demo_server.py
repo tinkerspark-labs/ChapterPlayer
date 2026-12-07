@@ -304,6 +304,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, login_json())
             return self._send(401, b"Invalid refresh token", "text/plain")
 
+        # A cover needs no token, as on a real server: the app's image loader sends none for Audiobookshelf (review R41).
+        m = re.fullmatch(r"/api/items/([^/]+)/cover", path)
+        if method == "GET" and m:
+            book = cat.BOOKS_BY_ID.get(unquote(m.group(1)))
+            if not book:
+                return self._send(404, b"Not found", "text/plain")
+            return self._send(200, cat.cover_png(book), "image/png", {"Cache-Control": "max-age=3600"})
+
         if not self._authorized():
             return self._send(401, b"Unauthorized", "text/plain")
 
@@ -347,13 +355,6 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and m:
             book = cat.BOOKS_BY_ID.get(unquote(m.group(1)))
             return self._send(200, item_detail_json(book, now)) if book else self._send(404, b"Not found", "text/plain")
-
-        m = re.fullmatch(r"/api/items/([^/]+)/cover", path)
-        if method == "GET" and m:
-            book = cat.BOOKS_BY_ID.get(unquote(m.group(1)))
-            if not book:
-                return self._send(404, b"Not found", "text/plain")
-            return self._send(200, cat.cover_png(book), "image/png", {"Cache-Control": "max-age=3600"})
 
         m = re.fullmatch(r"/api/items/([^/]+)/play", path)
         if method == "POST" and m:

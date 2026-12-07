@@ -96,6 +96,7 @@ Keep it current when this area changes.
   - the system line (`platformDescription`),
   - the servers by kind with their last sync (`ServerSyncPhase`, no names or addresses),
   - the size of the pending progress queue,
+  - one Battery line (unrestricted or limited) on Android, from `BatterySetting`, to help with overnight stops (R36),
   - the last crash
   - and the last 300 events (`ProblemLog`, in memory only: failed HTTP calls as method and status, never an address),
   - and `buildProblemReport` (`domain/diagnostics/ProblemReport.kt`) passes the whole text through `redact()` (stack frames are kept readable).

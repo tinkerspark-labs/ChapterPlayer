@@ -1,5 +1,6 @@
 package com.chapterplayer.data.sync
 
+import com.chapterplayer.data.diagnostics.ProblemLog
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.repository.ServerRepository
@@ -355,6 +356,8 @@ class PlexConnectionManager(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // The class only (no message, which could hold an address). A refused token (401) lands here too: the saved list or address is used.
+            ProblemLog.add("the Plex account could not list the server's connections (${e::class.simpleName}); using the saved address")
             null
         }
         if (looked != null && looked.candidates.isNotEmpty()) {

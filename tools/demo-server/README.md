@@ -29,8 +29,10 @@ address for a phone), user `demo`, password `demo` (synthetic; never reuse a rea
 ## Checked, and not
 - Checked on 22 Nov 2026 on an emulator: add the server (`http://10.0.2.2:13378`, `demo`/`demo`), pick the library, sync (8 books),
   Home with the Resume card and Continue Series.
-- Not checked: playing a book from the demo server, downloads from it, and the covers. In that run the app asked for covers and
-  most requests were answered 401; the cause is not found (the first run of `--verbose` shows what each refused request sent,
-  see `_authorized`). The tests prove the server answers a correct request; they cannot say what the app sent.
+- The covers got 401s because the server asked for a token on covers; the app sends none for Audiobookshelf covers, as on a real
+  server. Covers are served without a token now (8 Dec 2026).
+- Checked on 8 Dec 2026 on an emulator (debug build 32): covers load, a book streams, downloads (3 MB), resuming the downloaded
+  book while online plays from the file and opens a play session, which then syncs every few seconds. The README screenshots come from this run.
+- Not checked: the two promotional videos, Plex and Jellyfin (the demo is Audiobookshelf only).
 
 Not covered: Plex and Jellyfin (the app's other sources), more than one user, and anything the app does not call.

@@ -15,6 +15,8 @@ data class ProblemReportInput(
     val exitReasons: List<String> = emptyList(),
     /** The playback journal kept on the phone across restarts, newest last. */
     val journalLines: List<String> = emptyList(),
+    /** Whether Android lets the app run in the background without limits (review R36); null where the idea does not apply. */
+    val batteryUnrestricted: Boolean? = null,
 )
 
 /** How many log lines and how many characters of a crash trace a report carries. */
@@ -31,6 +33,9 @@ fun buildProblemReport(input: ProblemReportInput): String {
         appendLine("ChapterPlayer problem report")
         appendLine("App version: ${input.appVersion}")
         appendLine("System: ${input.platform}")
+        input.batteryUnrestricted?.let {
+            appendLine(if (it) "Battery: unrestricted (Android may not stop the app)" else "Battery: limited (Android may stop the app in the background)")
+        }
         appendLine()
         appendLine("Servers:")
         if (input.servers.isEmpty()) appendLine("  none")

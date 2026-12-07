@@ -24,6 +24,13 @@ class ProblemReportTest {
     }
 
     @Test
+    fun `the report says whether Android lets the app run unrestricted and leaves the line out where that does not apply`() {
+        assertTrue("Battery: unrestricted (Android may not stop the app)" in buildProblemReport(input().copy(batteryUnrestricted = true)))
+        assertTrue("Battery: limited (Android may stop the app in the background)" in buildProblemReport(input().copy(batteryUnrestricted = false)))
+        assertFalse("Battery:" in buildProblemReport(input()))
+    }
+
+    @Test
     fun `the report carries the exit reasons and the playback journal and says so when there are none`() {
         val empty = buildProblemReport(input())
         assertTrue("Why Android ended the app (newest first):\n  none recorded" in empty)

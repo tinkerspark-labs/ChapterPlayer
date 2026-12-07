@@ -20,7 +20,7 @@ Keep it current when this area changes.
 - After a remote or relay pick the local connections are tried again 60 s later.
 - A switch the caller did not ask for (`onSwitched`) syncs that server again (`requestSync`), so stored cover addresses follow the address in use.
 - A Plex edit that changes the address or token by hand forgets the connections (`forget`).
-- Probes and plex.tv reads run on the injected IO dispatcher.
+- Probes and plex.tv reads run on the injected IO dispatcher. When plex.tv refuses the lookup (a 401 from an expired token shows in a report as the failed GET), the class is logged ("the Plex account could not list the server's connections") and the stored list or saved address is used; nothing breaks, the lookup is tried again when the list is needed.
 - Built against fixtures and fakes; NOT tried on a real Plex server
 
 ## Sync status and Sync now

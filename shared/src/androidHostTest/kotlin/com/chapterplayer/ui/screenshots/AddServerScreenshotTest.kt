@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.chapterplayer.data.settings.ThemeMode
+import com.chapterplayer.domain.plex.PlexCandidate
+import com.chapterplayer.domain.plex.PlexConnectionKind
 import com.chapterplayer.ui.settings.AbsAddSection
 import com.chapterplayer.ui.settings.AbsSetupState
 import com.chapterplayer.ui.settings.AbsStep
@@ -11,6 +13,9 @@ import com.chapterplayer.ui.settings.JellyfinAddSection
 import com.chapterplayer.ui.settings.JellyfinSetupState
 import com.chapterplayer.ui.settings.JellyfinStep
 import com.chapterplayer.ui.settings.LibraryChoice
+import com.chapterplayer.ui.settings.PlexAuthSection
+import com.chapterplayer.ui.settings.PlexOAuthStep
+import com.chapterplayer.ui.settings.ServerSetupUiState
 import com.chapterplayer.ui.settings.QuickConnectUi
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -53,6 +58,25 @@ class AddServerScreenshotTest {
     @Test fun quickConnectLight() = shot("add_jf_quick_connect_light", ThemeMode.LIGHT, 1.0f) { jf(quick) }
     @Test fun librariesDark() = shot("add_jf_libraries", ThemeMode.DARK, 1.0f) { jf(libraries) }
     @Test @Config(qualifiers = "w360dp-h1500dp-mdpi") fun librariesScale200() = shot("add_jf_libraries_200", ThemeMode.DARK, 2.0f) { jf(libraries) }
+
+    private val plexStart = ServerSetupUiState(source = com.chapterplayer.data.model.ServerSource.PLEX)
+    private val plexWaiting = plexStart.copy(plexOAuthStep = PlexOAuthStep.AWAITING_AUTH)
+    private val plexChecking = plexStart.copy(plexCheckingConnection = true)
+    private val plexConnected = plexStart.copy(
+        baseUrl = "https://plex.example.test:32400",
+        plexChosen = PlexCandidate("https://plex.example.test:32400", PlexConnectionKind.REMOTE),
+        plexConnectionNote = "The local address did not answer on this network; the remote connection is used.",
+    )
+
+    @Test fun plexStartDark() = shot("add_plex_start", ThemeMode.DARK, 1.0f) { plex(plexStart) }
+    @Test fun plexStartLight() = shot("add_plex_start_light", ThemeMode.LIGHT, 1.0f) { plex(plexStart) }
+    @Test fun plexWaitingDark() = shot("add_plex_waiting", ThemeMode.DARK, 1.0f) { plex(plexWaiting) }
+    @Test fun plexCheckingDark() = shot("add_plex_checking", ThemeMode.DARK, 1.0f) { plex(plexChecking) }
+    @Test fun plexConnectedDark() = shot("add_plex_connected", ThemeMode.DARK, 1.0f) { plex(plexConnected) }
+    @Test @Config(qualifiers = "w360dp-h1500dp-mdpi") fun plexConnectedScale200() = shot("add_plex_connected_200", ThemeMode.DARK, 2.0f) { plex(plexConnected) }
+
+    @Composable
+    private fun plex(state: ServerSetupUiState) = PlexAuthSection(state, {}, {})
 
     @Composable
     private fun abs(state: AbsSetupState) = AbsAddSection(state, {}, {}, {}, {}, {}, {}, {}, {})
