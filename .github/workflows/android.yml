@@ -157,10 +157,13 @@ jobs:
         # waiting when the emulator process dies, and prints the end of the log.
         timeout-minutes: 15
         run: |
+          # 0.5.11: the emulator said "Unknown AVD name [smoke]": it looks in $HOME/.android/avd, so the AVD goes there on purpose.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$sdk/sdkmanager" --licenses >/dev/null || true
           "$sdk/sdkmanager" --install "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" >/dev/null
           echo no | "$sdk/avdmanager" create avd -n smoke -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          "$sdk/avdmanager" list avd
           nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           emu=$!
           booted=no

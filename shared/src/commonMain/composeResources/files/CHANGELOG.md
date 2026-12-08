@@ -2,7 +2,7 @@
 
 What changed in each tester build, newest first.
 
-## 0.5.11 (8 December 2026)
+## 0.5.12 (8 December 2026)
 **New**
 - **Missing books in a series:** turn it on in Settings, Library (it is off until you do). A series page then lists the books you do not have yet, in order, with a link that searches for each one in Audible. Once you have started a series, a "Next in series" card at the top shows the book to get next. It exists because owning two books of five and hunting for the rest by hand is tedious. Your Audiobookshelf server looks the series up, so only the series name and author leave the app, to your own server. Pick your country's Audible store in the same place (it starts from your phone's region). A boxed set such as "Books 1-3" counts as each book it holds.
 - **Version history:** Settings, About, Version history lists what changed in every release, and why, so you can read back without leaving the app.
