@@ -57,7 +57,7 @@ Keep it current when this area changes.
   - `POST /UserPlayedItems/{id}` gives `Played = true`, position 0, `PlayCount` 1;
   - `DELETE /UserPlayedItems/{id}` gives `Played = false`, `PlayCount` 0, position 0.
 - The session reports answer 204 and the played-flag calls 200 with the user data.
-- Not seen: the same calls on a book already in progress, or the 403 of an account without the Download permission.
+- Not seen: the same calls on a book already in progress. The 403 of an account without the Download permission was seen on 8 Dec: "The server refused the download" with Try again and Cancel; since 0.5.11 the text reads "This account is not allowed to download. Ask the server's owner to allow downloads for it." (Try again still shows).
 
 ## Quick Connect
 

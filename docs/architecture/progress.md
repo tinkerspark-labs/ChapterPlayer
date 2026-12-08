@@ -68,7 +68,7 @@ Keep it current when this area changes.
 
 Server facts the rows rest on (Audiobookshelf `applyProgressUpdate`): a finished item is un-finished whenever its time moves away from the end, even in the request that sets it finished; setting not finished resets the time to 0 and drops a time sent with it.
 Plex keeps progress per track and no `viewOffset` for audio tracks in this library type.
-Not confirmed on a real Audiobookshelf yet: the two-PATCH finish, the half-sent pair, and a queued mark delivered later (R35 asks for a script with a throwaway user).
+Seen on a real Audiobookshelf on 8 Dec (throwaway user): the two-PATCH finish ends finished at 0:00; a not-finished request at 0 un-finishes it (so the silent-at-start guard is needed); the half-sent pair ends not finished at 0 and the retry finishes it; Play again ends at the place heard; a mark made offline arrived within 15 s. Not seen: a drop between the two requests.
 
 Local guards (all host-tested; each is one function in `MarkFinished.kt` unless noted):
 - Rewind: when the book, or another copy of its entry, is loaded, `rewindLoaded` (pause, then seek to 0 on the main thread, only if that book is still loaded) runs after the local marks and before any server call. Tried twice; a failure logs one `ProblemLog` line (book id and error type only).

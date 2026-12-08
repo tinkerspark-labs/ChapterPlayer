@@ -40,6 +40,7 @@ private const val REPORT_TITLE = "ChapterPlayer problem report"
 fun AboutSettingsScreen(
     onBack: () -> Unit,
     onOpenDiagnostics: () -> Unit = {},
+    onOpenVersionHistory: () -> Unit = {},
     appInfo: AppInfo = koinInject(),
     debuggable: Boolean = koinInject(DebuggableQualifier),
     reporter: ProblemReporter = koinInject(),
@@ -74,6 +75,22 @@ fun AboutSettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+        }
+        Card(
+            colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenVersionHistory).padding(16.dp)
+            ) {
+                Text(text = "Version history", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    text = "What changed in each version of ChapterPlayer, and why.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }

@@ -153,24 +153,30 @@ jobs:
           curl -fs http://127.0.0.1:13378/status
 
       - name: Create and start an emulator
+        # The first run (0.5.10) sat in this step until the whole job timed out and left no log: it has its own limit now, stops
+        # waiting when the emulator process dies, and prints the end of the log.
+        timeout-minutes: 15
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$sdk/sdkmanager" --licenses >/dev/null || true
           "$sdk/sdkmanager" --install "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" >/dev/null
           echo no | "$sdk/avdmanager" create avd -n smoke -k "system-images;android-34;google_apis;x86_64" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          emu=$!
+          booted=no
           for i in $(seq 1 120); do
-            [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break
+            kill -0 "$emu" 2>/dev/null || { echo "::error::the emulator process ended"; break; }
+            [ "$(timeout 10 "$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && { booted=yes; break; }
             sleep 5
           done
-          "$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed
+          tail -n 30 emulator.log || true
+          [ "$booted" = yes ] || { echo "::error::the emulator did not finish booting"; exit 1; }
 
       - name: Run the smoke test (add the demo server, see its books on Home)
         run: ./gradlew :androidApp:connectedDebugAndroidTest --stacktrace
 
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
           name: smoke-test-reports
           path: |

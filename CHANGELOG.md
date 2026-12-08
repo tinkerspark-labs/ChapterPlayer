@@ -2,6 +2,15 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.11 (8 December 2026)
+**New**
+- **Missing books in a series:** turn it on in Settings, Library (it is off until you do). A series page then lists the books you do not have yet, in order, with a link that searches for each one in Audible. Once you have started a series, a "Next in series" card at the top shows the book to get next. It exists because owning two books of five and hunting for the rest by hand is tedious. Your Audiobookshelf server looks the series up, so only the series name and author leave the app, to your own server. Pick your country's Audible store in the same place (it starts from your phone's region). A boxed set such as "Books 1-3" counts as each book it holds.
+- **Version history:** Settings, About, Version history lists what changed in every release, and why, so you can read back without leaving the app.
+- **Tablets:** on a wide screen the pages now keep a readable width, centred, instead of stretching across the whole screen. Phones look the same.
+
+**Fixed**
+- **Downloads:** when the server does not allow the account to download (a Jellyfin account without the download permission, for example), the message now says so and what to do, instead of just "the server refused".
+
 ## 0.5.10 (8 December 2026)
 **Fixed**
 - **Listen widget with large text:** at a large system font size the widget now drops its extra lines (author, time left, progress) and shrinks the cover so the title and buttons are never cut off.
@@ -76,5 +85,34 @@ What changed in each tester build, newest first.
 
 **Under the hood:** the app now targets Android 16 (required for Google Play).
 
-## 0.5.3 (earlier)
-Jellyfin as a third kind of server (browse, stream, resume), the Listen widget, widget Play without opening the app, one midnight look for the three widgets.
+## 0.5.3 (12 November 2026)
+**New**
+- **Jellyfin as a third kind of server:** browse, stream and resume books from Jellyfin, because many people keep their audiobooks there next to Audiobookshelf and Plex.
+- **Listen widget:** a home-screen widget with the cover, title and play controls, so a book can be paused or resumed without opening the app.
+- **Play from the widget:** Play now starts the book without opening the app. The three widgets share one midnight look.
+
+## 0.4.1 (7 November 2026)
+**Fixed**
+- **Add Server:** the keyboard no longer hides the fields you are typing in.
+- **Library:** your filters are remembered, and the Collections row scrolls sideways.
+- **Licence:** the app now ships its open-source licence.
+
+## 0.4.0 (7 November 2026)
+**New**
+- **Plex:** browse, play and download from Plex, so a library on Plex works like one on Audiobookshelf.
+- **One library for all servers:** the same book on two servers shows once, and you choose which copy to play or download.
+- **Favourites, Up next and selecting several books:** keep the books you love, line up what to play next, and download or remove many at once.
+- **New icon and a navy dark theme** for a calmer look in the evening.
+
+## 0.3.0 (25 October 2026)
+**New**
+- **Downloads and offline listening:** download a book and play it with no network, because audiobooks are often heard where there is no signal.
+- **Widgets:** home-screen widgets for the book you are on.
+
+## 0.2.0 (24 October 2026)
+**New**
+- **Android Auto:** browse and play your books from the car screen, so the phone can stay in your pocket while you drive.
+
+## 0.1.0 (14 October 2026)
+**First version**
+- The app moved onto one shared code base (Android first), so an iPhone version can follow.

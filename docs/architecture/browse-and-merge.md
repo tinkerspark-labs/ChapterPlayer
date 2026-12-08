@@ -22,6 +22,11 @@ Keep it current when this area changes.
   - the rows are pure (`bookActionItems`);
   - Mark as finished uses `BookRepository.markFinished` on the entry's copy played last and the shared `markResultText`.
 
+## Missing books in a series
+- Setting `missingBooksLookup` (Settings, Library; off by default). `SeriesCatalogLookup` asks the person's Audiobookshelf server (`/api/search/books`, provider audible) for a series, at most weekly per series, failures silent; `knownBooksOf` reads the results; `SeriesCatalogRepository` keeps them in the settings DataStore.
+- Store: Settings, Library has an Audible store picker (`AudibleStore`, default United States): it names the server's metadata provider (`audible.uk` and so on) and the search link's address; changing it clears the saved lists. Backup: a store that finds nothing falls back to the United States one; a gap in the numbers is searched as "<series> book N" (six at most).
+- `seriesView` (`domain/browse/MissingBooks.kt`) merges them with the owned books (by number or title; doubt means owned; a boxed set "Books 1-3" stands for each book in its title). The Next card shows only once a book of the series has progress. `GroupDetailScreen` draws `SeriesWithMissing` for a series with missing books; each missing book opens `audibleSearchUrl`.
+
 ## Home's Continue Series shelf
 
 - The rule is `continueSeries` (`domain/browse/ContinueSeries.kt`): one tile per series, the first untouched book after the last touched one, and only when that last touched book is finished. Series are grouped per server by `seriesServerId`, so a merged book counts on the server whose copy gave its series. Only Home uses it.

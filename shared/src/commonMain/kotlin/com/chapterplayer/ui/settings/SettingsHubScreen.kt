@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BatteryChargingFull
@@ -69,6 +70,7 @@ fun SettingsHubScreen(
     onOpenAppearance: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenPlayback: () -> Unit,
+    onOpenLibrary: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenCar: () -> Unit,
     onOpenBackup: () -> Unit,
@@ -105,6 +107,7 @@ fun SettingsHubScreen(
         HubGroup("Listening") {
             HubRow(Icons.Default.Palette, "Appearance", appearanceSummary(themeMode, appFont), onOpenAppearance)
             HubRow(Icons.Default.Speed, "Playback", skipSummary(skipBack, skipForward), onOpenPlayback)
+            HubRow(Icons.AutoMirrored.Filled.LibraryBooks, "Library", "Missing books in a series", onOpenLibrary)
             HubRow(Icons.Default.BarChart, "Statistics", STATS_SUMMARY, onOpenStats)
             if (battery.available) {
                 HubRow(Icons.Default.BatteryChargingFull, BATTERY_TITLE, batterySummary(batteryUnrestricted), battery::openSettings)

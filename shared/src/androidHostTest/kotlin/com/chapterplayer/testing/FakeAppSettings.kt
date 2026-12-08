@@ -42,6 +42,12 @@ class FakeAppSettings(
     val downloadedOnlyFlow = MutableStateFlow(false)
     override val downloadedOnly: Flow<Boolean> = downloadedOnlyFlow
     override suspend fun setDownloadedOnly(enabled: Boolean) { downloadedOnlyFlow.value = enabled }
+    val audibleStoreFlow = kotlinx.coroutines.flow.MutableStateFlow(com.chapterplayer.domain.browse.AudibleStore.US)
+    override val audibleStore: Flow<com.chapterplayer.domain.browse.AudibleStore> = audibleStoreFlow
+    override suspend fun setAudibleStore(store: com.chapterplayer.domain.browse.AudibleStore) { audibleStoreFlow.value = store }
+    val missingBooksLookupFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
+    override val missingBooksLookup: Flow<Boolean> = missingBooksLookupFlow
+    override suspend fun setMissingBooksLookup(enabled: Boolean) { missingBooksLookupFlow.value = enabled }
     val wifiOnly = MutableStateFlow(true)
     override val downloadWifiOnly: Flow<Boolean> = wifiOnly
     override suspend fun setDownloadWifiOnly(enabled: Boolean) {

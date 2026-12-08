@@ -45,7 +45,9 @@ sealed class Screen(val route: String) {
     object SettingsDownloads : Screen("settings/downloads")
     object SettingsCar : Screen("settings/car")
     object SettingsBackup : Screen("settings/backup")
+    object SettingsLibrary : Screen("settings/library")
     object SettingsAbout : Screen("settings/about")
+    object SettingsVersionHistory : Screen("settings/about/history")
     /** Debug builds only; the About page offers it. */
     object SettingsDiagnostics : Screen("settings/diagnostics")
     object ServerSetup : Screen("server_setup/{serverId}") {

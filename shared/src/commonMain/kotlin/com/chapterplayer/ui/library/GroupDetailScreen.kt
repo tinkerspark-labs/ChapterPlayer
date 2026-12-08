@@ -101,6 +101,13 @@ fun GroupDetailScreen(
 
             state.emptyBecauseOfFilter -> FilteredOutState(onClear = viewModel::onClearFilters)
 
+            state.seriesPage != null -> SeriesWithMissing(
+                page = state.seriesPage!!,
+                author = state.items.firstOrNull()?.book?.author,
+                onBookClick = onBookClick,
+                modifier = Modifier.fillMaxSize(),
+            )
+
             else -> BookLayout(
                 items = state.items,
                 layout = state.layout,

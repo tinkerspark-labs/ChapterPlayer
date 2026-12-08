@@ -391,7 +391,7 @@ class FileDownloader(
         const val UNSAFE_NAME = "The server sent an unsafe file name"
         const val NO_FOLDER = "Cannot create the download folder"
         const val MOVED = "The download moved to another address"
-        const val FORBIDDEN = "The server refused the download"
+        const val FORBIDDEN = "This account is not allowed to download. Ask the server's owner to allow downloads for it."
         const val NOT_FOUND = "The server lists a file it cannot find. Check the book's files on the server."
         const val REFUSED = "The server refused the download"
     }

@@ -67,7 +67,10 @@ import com.chapterplayer.data.merge.RoomBookMergeRepository
 import com.chapterplayer.data.favourites.FavouritesRepository
 import com.chapterplayer.data.favourites.RoomFavouritesRepository
 import com.chapterplayer.data.series.DataStoreHiddenSeries
+import com.chapterplayer.data.series.DataStoreSeriesCatalog
 import com.chapterplayer.data.series.HiddenSeriesRepository
+import com.chapterplayer.data.series.SeriesCatalogLookup
+import com.chapterplayer.data.series.SeriesCatalogRepository
 import com.chapterplayer.data.playback.BackgroundWork
 import com.chapterplayer.data.playback.UpNextAdvancer
 import com.chapterplayer.data.downloads.AutoDownloads
@@ -213,6 +216,7 @@ val commonStoreModule = module {
     single<AppSettings> { DataStoreAppSettings(get(SettingsStoreQualifier)) }
     // The series taken off Home's Continue Series shelf (this phone only, in the settings file under its own key).
     single<HiddenSeriesRepository> { DataStoreHiddenSeries(get(SettingsStoreQualifier)) }
+    single<SeriesCatalogRepository> { DataStoreSeriesCatalog(get(SettingsStoreQualifier)) }
     // Each server's connections (Plex) and last sync; no secrets.
     single<ServerStatusStore> { DataStoreServerStatusStore(get(ServerStatusStoreQualifier)) }
 }
@@ -257,6 +261,7 @@ val commonServerModule = module {
     // Up next, the queue of books to play after the current one (on this phone only).
     single<UpNextRepository> { RoomUpNextRepository(get()) }
     single<AbsAuthorizer> { AbsSessionManager(get(), get()) }
+    single { SeriesCatalogLookup(get(), get(), get(), get(), get()) }
     // Lives as long as the app: syncs servers whichever screen is open.
     single<CoroutineScope>(AppScopeQualifier) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     // Where the browse view models do their list work; tests pass their own.
@@ -407,7 +412,7 @@ val commonViewModelModule = module {
     // Built with parametersOf(kind, groupKey) by the group detail screen.
     viewModel { params ->
         GroupDetailViewModel(
-            params.get<LibraryView>(), params.get<String>(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), library = get(),
+            params.get<LibraryView>(), params.get<String>(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), library = get(), catalog = get(), lookup = get(),
         )
     }
     // Built with parametersOf(bookId) by the book details screen, and parametersOf(bookId, true) by the book long-press menu.

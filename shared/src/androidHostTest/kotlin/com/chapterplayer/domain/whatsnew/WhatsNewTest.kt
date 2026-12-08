@@ -98,4 +98,10 @@ class WhatsNewTest {
         val lines = parseChangelog("## 1.0.0\n### New\n* one\n- two").single().lines
         assertEquals(listOf(NoteLine.Heading("New"), NoteLine.Bullet("one"), NoteLine.Bullet("two")), lines)
     }
+
+    @Test fun `the bundled changelog holds at least twelve releases, each with a date and notes`() {
+        val releases = parseChangelog(java.io.File("src/commonMain/composeResources/files/CHANGELOG.md").readText())
+        assertEquals(true, releases.size >= 12, "releases: ${releases.size}")
+        releases.forEach { assertEquals(true, it.date != null && it.lines.isNotEmpty(), "version ${it.version}") }
+    }
 }

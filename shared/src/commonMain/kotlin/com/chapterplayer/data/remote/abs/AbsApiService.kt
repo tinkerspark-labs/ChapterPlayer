@@ -2,6 +2,7 @@ package com.chapterplayer.data.remote.abs
 
 import com.chapterplayer.data.remote.ABS_DEVICE_ID
 import com.chapterplayer.data.remote.HttpStatusException
+import com.chapterplayer.data.remote.abs.dto.AbsBookMatchDto
 import com.chapterplayer.data.remote.abs.dto.AbsBookmarkDto
 import com.chapterplayer.data.remote.abs.dto.AbsBookmarkRequest
 import com.chapterplayer.data.remote.abs.dto.AbsCloseSessionRequest
@@ -198,6 +199,18 @@ class AbsApiService(
             if (e.status != HttpStatusCode.NotFound) throw e
         }
     }
+
+    /**
+     * Asks the server to look a book up with its metadata provider (GET /api/search/books). [provider] is "audible" for
+     * series lists: each result names its series and number. The server makes the outside call, not this app.
+     */
+    suspend fun searchBooks(baseUrl: String, bearerToken: String, title: String, author: String?, provider: String): List<AbsBookMatchDto> =
+        client.get(endpoint(baseUrl, "api/search/books")) {
+            header(HttpHeaders.Authorization, bearerToken)
+            parameter("title", title)
+            if (!author.isNullOrBlank()) parameter("author", author)
+            parameter("provider", provider)
+        }.body()
 
     /** Answers without a token: the server version and which sign-in methods are on. */
     suspend fun getStatus(baseUrl: String): AbsStatusDto =

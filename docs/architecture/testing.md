@@ -25,7 +25,9 @@ Started by review finding R2 (no UI or screenshot tests; layout faults were only
 
 - `androidApp/src/androidTest/.../DemoServerSmokeTest` (UI Automator) takes a fresh debug install through the real screens: Add a server, the demo server (`tools/demo-server`, address `10.0.2.2:13378`), sign in, pick the library, sync, and Home shows a demo book.
 - Locally: start the demo server, then `ANDROID_SERIAL=<emulator> ./gradlew :androidApp:connectedDebugAndroidTest` (Gradle installs the app fresh and removes it after; the test runs inside the app's process, so it cannot clear its own data). Passes in about 10 s on an Android 15 emulator.
-- CI: the `smoke` job in `.github/workflows/android.yml` starts the demo server and an API 34 emulator (no third-party action: `sdkmanager`, `avdmanager`, `emulator -no-window`, KVM enabled) and runs the same Gradle task; a failure uploads the reports and logs. It runs in the public mirror. NOT yet seen running there: the first export after this change shows whether the emulator boots in time.
+- CI: the `smoke` job in `.github/workflows/android.yml` starts the demo server and an API 34 emulator (no third-party action: `sdkmanager`, `avdmanager`, `emulator -no-window`, KVM enabled) and runs the same Gradle task; a failure uploads the reports and logs. It runs in the public mirror.
+- The first run in the mirror (0.5.10, 7 Dec 2026) sat in the emulator step until the job's 40 minute limit, with no log. The step now has its own 15 minute limit, stops when the emulator process ends, prints the log's end and always uploads the logs; the next export shows why it did not boot.
+- The smoke job is not one of the checks the release workflow requires.
 
 ## Screenshot tests by screen
 

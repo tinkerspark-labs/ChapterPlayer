@@ -7,9 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -72,7 +75,9 @@ import com.chapterplayer.ui.library.decodeGroupKey
 import com.chapterplayer.ui.player.PlayerScreen
 import com.chapterplayer.ui.search.SearchScreen
 import com.chapterplayer.ui.settings.AboutSettingsScreen
+import com.chapterplayer.ui.settings.LibrarySettingsScreen
 import com.chapterplayer.ui.settings.BatteryPrompt
+import com.chapterplayer.ui.settings.VersionHistoryScreen
 import com.chapterplayer.ui.settings.WhatsNewPrompt
 import com.chapterplayer.ui.settings.AppearanceSettingsScreen
 import com.chapterplayer.ui.settings.CarSettingsScreen
@@ -217,7 +222,9 @@ fun AppNavigation() {
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = Screen.Home.route
+                    startDestination = Screen.Home.route,
+                    // Review R25, option 1: on a tablet the screens keep a readable width, centred; a phone is narrower, so unchanged.
+                    modifier = Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxHeight().align(Alignment.TopCenter)
                 ) {
                     composable(Screen.Home.route) {
                         HomeScreen(
@@ -308,6 +315,7 @@ fun AppNavigation() {
                             onOpenDownloads = { navController.navigate(Screen.SettingsDownloads.route) { launchSingleTop = true } },
                             onOpenCar = { navController.navigate(Screen.SettingsCar.route) { launchSingleTop = true } },
                             onOpenBackup = { navController.navigate(Screen.SettingsBackup.route) { launchSingleTop = true } },
+                            onOpenLibrary = { navController.navigate(Screen.SettingsLibrary.route) { launchSingleTop = true } },
                             onOpenAbout = { navController.navigate(Screen.SettingsAbout.route) { launchSingleTop = true } },
                             onBack = { navController.popBackStack() }
                         )
@@ -345,6 +353,10 @@ fun AppNavigation() {
                         CarSettingsScreen(onBack = { navController.popBackStack() })
                     }
 
+                    composable(Screen.SettingsLibrary.route) {
+                        LibrarySettingsScreen(onBack = { navController.popBackStack() })
+                    }
+
                     composable(Screen.SettingsBackup.route) {
                         BackupSettingsScreen(onBack = { navController.popBackStack() })
                     }
@@ -352,8 +364,13 @@ fun AppNavigation() {
                     composable(Screen.SettingsAbout.route) {
                         AboutSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenDiagnostics = { navController.navigate(Screen.SettingsDiagnostics.route) { launchSingleTop = true } }
+                            onOpenDiagnostics = { navController.navigate(Screen.SettingsDiagnostics.route) { launchSingleTop = true } },
+                            onOpenVersionHistory = { navController.navigate(Screen.SettingsVersionHistory.route) { launchSingleTop = true } }
                         )
+                    }
+
+                    composable(Screen.SettingsVersionHistory.route) {
+                        VersionHistoryScreen(onBack = { navController.popBackStack() })
                     }
 
                     // Reached from the debug-only row, or from a long press on the version in About (any build).
@@ -397,6 +414,8 @@ fun AppNavigation() {
 }
 
 /** How long a notification tap waits for the controller to report a loaded book on a cold start. */
+private val CONTENT_MAX_WIDTH = 840.dp
+
 private const val OPEN_REQUEST_WAIT_MS = 5_000L
 
 /** Switch tab without stacking: back to the start, keep each tab's state, reuse the top entry. */

@@ -9,7 +9,9 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.compose.ui.text.intl.Locale
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.chapterplayer.domain.browse.AudibleStore
 import com.chapterplayer.domain.browse.SourceChoice
 import com.chapterplayer.domain.downloads.AutoDownloadNext
 import com.chapterplayer.domain.downloads.AutoRemoveFinished
@@ -60,6 +62,14 @@ interface AppSettings {
     /** Offline-style browsing: only downloaded books play, even with a network. */
     val downloadedOnly: Flow<Boolean>
     suspend fun setDownloadedOnly(enabled: Boolean)
+
+    /** The Audible country store the missing-books lookup asks and its search links open; the United States until chosen. */
+    val audibleStore: Flow<AudibleStore>
+    suspend fun setAudibleStore(store: AudibleStore)
+
+    /** Look for the missing books of a series (see `SeriesCatalogLookup`); off until the person turns it on. */
+    val missingBooksLookup: Flow<Boolean>
+    suspend fun setMissingBooksLookup(enabled: Boolean)
 
     /** Downloads run on Wi-Fi (unmetered networks) only; on by default. */
     val downloadWifiOnly: Flow<Boolean>
@@ -172,6 +182,8 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
         val batteryPromptShown = booleanPreferencesKey("battery_prompt_shown")
         val lastSeenVersion = stringPreferencesKey("last_seen_version")
         val downloadedOnly = booleanPreferencesKey("downloaded_only")
+        val missingBooksLookup = booleanPreferencesKey("missing_books_lookup")
+        val audibleStore = stringPreferencesKey("audible_store")
         val playbackSpeed = floatPreferencesKey("playback_speed")
         val downloadWifiOnly = booleanPreferencesKey("download_wifi_only")
         val downloadLimit = longPreferencesKey("download_storage_limit_bytes")
@@ -225,6 +237,13 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
 
     override val downloadedOnly: Flow<Boolean> = prefs.map { it[Keys.downloadedOnly] ?: false }
 
+    // Until the person chooses, the store follows the phone's region.
+    override val audibleStore: Flow<AudibleStore> = prefs.map { p ->
+        p[Keys.audibleStore]?.let(AudibleStore::fromCode) ?: AudibleStore.forRegion(Locale.current.region)
+    }
+
+    override val missingBooksLookup: Flow<Boolean> = prefs.map { it[Keys.missingBooksLookup] ?: false }
+
     override val downloadWifiOnly: Flow<Boolean> = prefs.map { it[Keys.downloadWifiOnly] ?: true }
 
     override val downloadStorageLimitBytes: Flow<Long?> = prefs.map { p -> p[Keys.downloadLimit]?.takeIf { it > 0L } }
@@ -255,6 +274,8 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
     override suspend fun setBatteryPromptShown() { store.edit { it[Keys.batteryPromptShown] = true } }
     override suspend fun setLastSeenVersion(version: String) { store.edit { it[Keys.lastSeenVersion] = version } }
     override suspend fun setDownloadedOnly(enabled: Boolean) { store.edit { it[Keys.downloadedOnly] = enabled } }
+    override suspend fun setAudibleStore(store: AudibleStore) { this.store.edit { it[Keys.audibleStore] = store.name } }
+    override suspend fun setMissingBooksLookup(enabled: Boolean) { store.edit { it[Keys.missingBooksLookup] = enabled } }
     override suspend fun setDownloadWifiOnly(enabled: Boolean) { store.edit { it[Keys.downloadWifiOnly] = enabled } }
     override suspend fun setDownloadStorageLimitBytes(limitBytes: Long?) {
         store.edit { p -> if (limitBytes == null || limitBytes <= 0L) p.remove(Keys.downloadLimit) else p[Keys.downloadLimit] = limitBytes }

@@ -108,22 +108,7 @@ internal fun WhatsNewContent(notes: ReleaseNotes, onClose: () -> Unit) {
             Modifier.weight(1f, fill = false).heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            notes.lines.forEach { line ->
-                when (line) {
-                    is NoteLine.Heading -> Text(
-                        line.text,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = AmberGold,
-                        modifier = Modifier.padding(top = 8.dp).semantics { heading() }
-                    )
-                    is NoteLine.Bullet -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // The dot is drawn on its own and hidden from TalkBack; wrapped lines hang under the text.
-                        Text("•", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.clearAndSetSemantics { })
-                        Text(boldText(line.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                    is NoteLine.Plain -> Text(boldText(line.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
+            NoteLines(notes.lines)
         }
         Spacer(Modifier.height(16.dp))
         Button(
@@ -131,6 +116,27 @@ internal fun WhatsNewContent(notes: ReleaseNotes, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AmberGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text("Got it") }
+    }
+}
+
+/** The notes' lines: headings, bullets and plain text (the What's new sheet and the Version history page draw them). */
+@Composable
+internal fun NoteLines(lines: List<NoteLine>) {
+    lines.forEach { line ->
+        when (line) {
+            is NoteLine.Heading -> Text(
+                line.text,
+                style = MaterialTheme.typography.titleMedium,
+                color = AmberGold,
+                modifier = Modifier.padding(top = 8.dp).semantics { heading() }
+            )
+            is NoteLine.Bullet -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The dot is drawn on its own and hidden from TalkBack; wrapped lines hang under the text.
+                Text("•", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.clearAndSetSemantics { })
+                Text(boldText(line.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            }
+            is NoteLine.Plain -> Text(boldText(line.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
 
