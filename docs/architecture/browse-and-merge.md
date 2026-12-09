@@ -30,6 +30,7 @@ Keep it current when this area changes.
 - `seriesView` (`domain/browse/MissingBooks.kt`) merges them with the owned books (by number or title; doubt means owned; a boxed set "Books 1-3" stands for each book in its title). The Next card shows only once a book of the series has progress. `GroupDetailScreen` draws `SeriesWithMissing` for a series with missing books; each missing book opens `audibleSearchUrl`.
 
 - Home shelf "Next in your series" (`NextToGetShelf`, `nextToGet` in `domain/browse/NextToGet.kt`): one missing book per started series that has a saved list, the series played most recently first, each opening its Audible search; hidden while the setting is off.
+  - Long-press a tile for "Hide from Next in your series": off until something in the series is played later. Its own list (`next_in_series_hidden`), apart from Continue Series; `HomeViewModel.hideNextToGet` and `undoHideNextToGet`.
 - When Home opens, `HomeViewModel` asks `SeriesCatalogLookup` to refresh the saved lists of the five most recently played started series (each at most weekly), so the shelf fills without opening every series page.
 
 ## Home's Continue Series shelf

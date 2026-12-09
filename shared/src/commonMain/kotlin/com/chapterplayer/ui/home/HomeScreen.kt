@@ -98,6 +98,8 @@ fun HomeScreen(
     onOpenPlayer: () -> Unit,
     /** "Go to series" and "More by" of the book long-press menu. */
     onOpenGroup: (LibraryView, key: String) -> Unit = { _, _ -> },
+    /** The recap card: open that year's recap. */
+    onOpenRecap: (Int) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,6 +123,19 @@ fun HomeScreen(
                     duration = SnackbarDuration.Long,
                 )
                 if (result == SnackbarResult.ActionPerformed) viewModel.undoRemoval(removal)
+            }
+        }
+    }
+    val hideNextToGet: (String) -> Unit = remember(viewModel, scope, snackbar) {
+        { key ->
+            scope.launch {
+                val removal = viewModel.hideNextToGet(key) ?: return@launch
+                val result = snackbar.showSnackbar(
+                    "Hid ${removal.title} from Next in your series",
+                    actionLabel = "Undo",
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) viewModel.undoHideNextToGet(removal)
             }
         }
     }
@@ -156,6 +171,9 @@ fun HomeScreen(
             onBookLongClick = bookActions::open,
             onFiltersCleared = viewModel::onFiltersCleared,
             showWidgetStep = LocalPlatformFeatures.current.widgets,
+            onHideNextToGet = hideNextToGet,
+            onOpenRecap = onOpenRecap,
+            onDismissRecap = viewModel::dismissRecap,
         )
     }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
@@ -188,6 +206,11 @@ internal fun HomeBody(
     onFiltersCleared: () -> Unit,
     /** The first-run guide's widget step: Android only. */
     showWidgetStep: Boolean = true,
+    /** Long-press on a Next in your series tile: hide that series from the shelf (by the tile's key). */
+    onHideNextToGet: (String) -> Unit = {},
+    /** The recap card: open that year's recap, or close the card. */
+    onOpenRecap: (Int) -> Unit = {},
+    onDismissRecap: () -> Unit = {},
 ) {
     val nothingToShow = state.resume == null && state.continueSeries.isEmpty() && state.nextToGet.isEmpty() &&
         state.inProgress.isEmpty() && state.recentlyAdded.isEmpty() && state.favourites.isEmpty() && state.upNext.isEmpty()
@@ -222,7 +245,7 @@ internal fun HomeBody(
             }
         }
 
-        else -> HomeShelves(state, onBookClick, onResume, onBookLongClick)
+        else -> HomeShelves(state, onBookClick, onResume, onBookLongClick, onHideNextToGet, onOpenRecap, onDismissRecap)
     }
 }
 
@@ -237,13 +260,25 @@ private fun ScrollingEmpty(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun HomeShelves(state: HomeUiState, onBookClick: (String) -> Unit, onResume: (AudioBook) -> Unit, onBookLongClick: (String) -> Unit) {
+private fun HomeShelves(
+    state: HomeUiState,
+    onBookClick: (String) -> Unit,
+    onResume: (AudioBook) -> Unit,
+    onBookLongClick: (String) -> Unit,
+    onHideNextToGet: (String) -> Unit,
+    onOpenRecap: (Int) -> Unit,
+    onDismissRecap: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(vertical = 16.dp)
     ) {
+        state.recapYear?.let { year ->
+            RecapHomeCard(year, onOpen = { onOpenRecap(year) }, onDismiss = onDismissRecap)
+            Spacer(Modifier.height(16.dp))
+        }
         state.resume?.let { resume ->
             ResumeCard(
                 resume = resume,
@@ -306,7 +341,7 @@ private fun HomeShelves(state: HomeUiState, onBookClick: (String) -> Unit, onRes
         }
 
         if (state.nextToGet.isNotEmpty()) {
-            NextToGetShelf(state.nextToGet, state.audibleStore)
+            NextToGetShelf(state.nextToGet, state.audibleStore, onHide = onHideNextToGet)
             Spacer(Modifier.height(24.dp))
         }
 

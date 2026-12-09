@@ -17,6 +17,7 @@ import com.chapterplayer.domain.stats.StatsReport
 import com.chapterplayer.domain.stats.TopKind
 import com.chapterplayer.domain.stats.buildStats
 import com.chapterplayer.domain.stats.epochDayOf
+import com.chapterplayer.domain.stats.recapYears
 import com.chapterplayer.domain.stats.importOutcomeText
 import com.chapterplayer.data.merge.MergedLibrary
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,6 +43,8 @@ data class StatsUiState(
     val topKind: TopKind = TopKind.AUTHORS,
     val refreshing: Boolean = false,
     val message: String? = null,
+    /** The years that have a recap, newest first (see `recapYears`). */
+    val recapYears: List<Int> = emptyList(),
 )
 
 /** The statistics page: the listening log, the imported history and the library, worked out for the chosen period. */
@@ -90,8 +93,10 @@ class StatsViewModel(
 
     private val report = combine(input, period) { input, period -> buildStats(input, period) }.flowOn(dispatcher)
 
-    val uiState: StateFlow<StatsUiState> = combine(report, period, topKind, refreshing, message) { report, period, kind, busy, text ->
-        StatsUiState(period, report, kind, busy, text)
+    private val years = input.map { recapYears(it) }.flowOn(dispatcher)
+
+    val uiState: StateFlow<StatsUiState> = combine(combine(report, years, ::Pair), period, topKind, refreshing, message) { (report, years), period, kind, busy, text ->
+        StatsUiState(period, report, kind, busy, text, years)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
 
     fun onPeriodSelected(value: StatsPeriod) {

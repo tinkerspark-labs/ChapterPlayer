@@ -2,6 +2,14 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.14 (10 December 2026)
+**New**
+- **Your yearly recap:** swipeable cards of your year in listening: hours, the books you finished on a shelf, your most listened book, your longest run and series finished. Share any card as a picture, or hide titles and covers first. It shows on Home from 1 December and stays under Statistics; a year with under an hour has none.
+- **Hide a series from Next in your series:** long-press a tile and choose Hide. It stays off until you listen to that series again; Undo is on the message.
+
+**Fixed**
+- **Full player:** the bottom row (speed, sleep timer, bookmarks, history, up next) is no longer covered by the three-button navigation bar.
+
 ## 0.5.13 (9 December 2026)
 **New**
 - **Next in your series (Home):** a shelf shows the next book to get in each series you have started, with a link that searches for it in Audible. It needs "Missing books in a series" in Settings, Library, which is off until you turn it on.

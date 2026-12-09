@@ -139,7 +139,7 @@ enum class TopKind { AUTHORS, NARRATORS, SERIES }
 data class Ranked(val key: String, val name: String, val seconds: Long)
 
 /** Each copy's book id to its browse entry. */
-private fun entriesById(items: List<BrowseItem>): Map<String, BrowseItem> {
+internal fun entriesById(items: List<BrowseItem>): Map<String, BrowseItem> {
     val byId = HashMap<String, BrowseItem>()
     for (item in items) for (member in item.allSources) if (member.book.id !in byId) byId[member.book.id] = item
     return byId

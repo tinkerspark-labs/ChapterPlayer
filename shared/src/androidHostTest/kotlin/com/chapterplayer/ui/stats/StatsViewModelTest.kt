@@ -130,4 +130,18 @@ class StatsViewModelTest {
         s.vm.onTopKindSelected(TopKind.SERIES)
         assertEquals(TopKind.SERIES, s.vm.uiState.value.topKind)
     }
+
+    @Test
+    fun `stats state lists recap years`() = runTest {
+        val s = Setup()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { s.vm.uiState.collect {} }
+        assertEquals(emptyList(), s.vm.uiState.value.recapYears)
+
+        s.log.log.value = listOf(
+            ListeningLogEntry(epochDayOf(2025, 3, 1), "abs_a", "s1", ServerSource.ABS, 7_200, 7_200),
+            ListeningLogEntry(epochDayOf(2026, 3, 1), "abs_a", "s1", ServerSource.ABS, 7_200, 7_200),
+        )
+
+        assertEquals(listOf(2026, 2025), s.vm.uiState.value.recapYears)
+    }
 }

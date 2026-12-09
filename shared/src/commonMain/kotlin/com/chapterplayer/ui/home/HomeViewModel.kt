@@ -38,6 +38,13 @@ import com.chapterplayer.data.series.SeriesCatalogRepository
 import com.chapterplayer.domain.browse.continueSeries
 import com.chapterplayer.domain.browse.continueSeriesRemoval
 import com.chapterplayer.data.series.HiddenSeriesRepository
+import com.chapterplayer.data.stats.ListeningClock
+import com.chapterplayer.data.stats.ListeningLog
+import com.chapterplayer.domain.stats.DayZone
+import com.chapterplayer.domain.stats.StatsInput
+import com.chapterplayer.domain.stats.epochDayOf
+import com.chapterplayer.domain.stats.homeRecapYear
+import com.chapterplayer.domain.stats.recapYears
 import com.chapterplayer.data.series.NoHiddenSeries
 import com.chapterplayer.domain.browse.resumeCandidate
 import com.chapterplayer.domain.browse.FilterChip
@@ -61,6 +68,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -107,6 +117,8 @@ data class HomeUiState(
     val nextToGet: List<NextToGet> = emptyList(),
     /** The Audible store the shelf's links open. */
     val audibleStore: AudibleStore = AudibleStore.US,
+    /** The year of the recap card on top of Home (December on, not dismissed); null hides it. */
+    val recapYear: Int? = null,
 ) {
     /** Whether this book cannot play now (offline or Downloaded only, and not on the phone). */
     fun dimmed(item: BrowseItem): Boolean = isDimmed(item.downloadState, online, downloadedOnly)
@@ -118,7 +130,7 @@ class HomeViewModel(
     downloads: DownloadStates,
     private val queryStore: BrowseQueryStore,
     connectivity: ConnectivityMonitor,
-    settings: AppSettings,
+    private val settings: AppSettings,
     syncCoordinator: LibrarySyncCoordinator,
     private val starter: PlaybackStarter,
     dispatcher: CoroutineDispatcher,
@@ -127,12 +139,18 @@ class HomeViewModel(
     upNext: UpNextRepository = NoUpNext,
     /** The series the person took off the Continue Series shelf (this phone only). */
     private val hiddenSeries: HiddenSeriesRepository = NoHiddenSeries,
+    /** The series the person hid from the Next in your series shelf (this phone only; its own list). */
+    private val hiddenNextToGet: HiddenSeriesRepository = NoHiddenSeries,
     /** The app's one merged library (one merge shared by every reader); without Koin (tests) a private one. */
     private val library: MergedLibrary = MergedLibrary(books, downloads, merging),
     /** The saved lists of each series' known books (see `SeriesCatalogLookup`). */
     catalog: SeriesCatalogRepository = NoSeriesCatalog,
     /** Fills the saved lists of the started series in the background (null in tests). */
     private val lookup: SeriesCatalogLookup? = null,
+    /** The listening log, its clock and zone: the recap card needs them (null in tests that do not look at it). */
+    log: ListeningLog? = null,
+    clock: ListeningClock? = null,
+    zone: DayZone = DayZone.UTC,
 ) : ViewModel() {
 
     private class Local(val starting: Boolean = false, val error: String? = null)
@@ -143,12 +161,20 @@ class HomeViewModel(
     private var afterSheetStart: () -> Unit = {}
 
     /** The missing-books inputs: the setting, the store, and the saved lists by series key. */
-    private class Missing(val on: Boolean, val store: AudibleStore, val known: Map<String, List<KnownBook>>)
+    private class Missing(val on: Boolean, val store: AudibleStore, val known: Map<String, List<KnownBook>>, val hidden: Map<String, Long>)
 
-    private class Extras(val local: Local, val context: MergeContext?, val sheetOpen: Boolean, val missing: Missing)
+    private class Extras(val local: Local, val context: MergeContext?, val sheetOpen: Boolean, val missing: Missing, val recapYear: Int?)
 
-    private val missing = combine(settings.missingBooksLookup, settings.audibleStore, catalog.lists) { on, store, lists ->
-        Missing(on, store, lists.mapValues { it.value.books })
+    // shortcut: worked out when the log or the dismissal changes, not at midnight; the card shows from the next change after 1 December.
+    private val recapYear: Flow<Int?> = if (log == null || clock == null) flowOf(null) else
+        combine(log.observeLog(), log.observeImportedDays(), settings.recapDismissedYear) { entries, days, dismissed ->
+            val today = epochDayOf(clock.nowMs(), zone)
+            val years = recapYears(StatsInput(entries, days, emptyList(), emptyList(), 0L, today, zone)).toSet()
+            homeRecapYear(today, dismissed) { it in years }
+        }.distinctUntilChanged()
+
+    private val missing = combine(settings.missingBooksLookup, settings.audibleStore, catalog.lists, hiddenNextToGet.hidden) { on, store, lists, hidden ->
+        Missing(on, store, lists.mapValues { it.value.books }, hidden)
     }
 
     /** The person's own lists and the saved filter: what the shelves are cut from. */
@@ -176,7 +202,7 @@ class HomeViewModel(
         combine(connectivity.isOnline, settings.downloadedOnly, syncCoordinator.state) { online, downloadedOnly, sync ->
             Triple(online, downloadedOnly, sync.isSyncing)
         },
-        combine(local, merging.context, sheetOpen, missing) { local, context, open, missing -> Extras(local, context, open, missing) }
+        combine(local, merging.context, sheetOpen, missing, recapYear) { local, context, open, missing, recap -> Extras(local, context, open, missing, recap) }
     ) { items, serverList, shelves, (online, downloadedOnly, syncing), extras ->
         val rawQuery = shelves.query
         val favouriteIds = shelves.favouriteIds
@@ -208,8 +234,9 @@ class HomeViewModel(
             favourites = favouritesShelf(applyQuery(items, query, favouriteIds), favouriteIds),
             favouriteIds = favouriteIds,
             upNext = resolveUpNext(queue, items).entries.map { it.entry },
-            nextToGet = if (extras.missing.on) nextToGet(items, extras.missing.known) else emptyList(),
+            nextToGet = if (extras.missing.on) nextToGet(items, extras.missing.known, extras.missing.hidden) else emptyList(),
             audibleStore = extras.missing.store,
+            recapYear = extras.recapYear,
             hasServers = serverList.isNotEmpty(),
             isLoading = false,
             hasBooks = items.isNotEmpty(),
@@ -222,6 +249,12 @@ class HomeViewModel(
             mergeContext = context,
         )
     }.flowOn(dispatcher).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** Closes the recap card for its year (it shows again next December). */
+    fun dismissRecap() {
+        val year = uiState.value.recapYear ?: return
+        viewModelScope.launch { settings.setRecapDismissedYear(year) }
+    }
 
     /**
      * "Remove from Continue Series": the series of the shelf tile [bookId] stays off the shelf until something in it is
@@ -237,6 +270,33 @@ class HomeViewModel(
             throw e
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /**
+     * "Hide from Next in your series": the series of the tile [key] stays off that shelf until something in it is played or
+     * marked later. Returns what was stored (for [undoHideNextToGet]), or null when [key] is not a tile now or the store failed.
+     */
+    suspend fun hideNextToGet(key: String): SeriesRemoval? {
+        val tile = uiState.value.nextToGet.firstOrNull { it.key == key } ?: return null
+        return try {
+            hiddenNextToGet.hide(tile.key, tile.playedAtMs)
+            SeriesRemoval(tile.key, tile.seriesTitle, tile.playedAtMs)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Undo of [hideNextToGet]. */
+    suspend fun undoHideNextToGet(removal: SeriesRemoval) {
+        try {
+            hiddenNextToGet.unhide(removal.key)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // It stays hidden until it is played again.
         }
     }
 

@@ -18,6 +18,11 @@ sealed class Screen(val route: String) {
     object Search : Screen("search")
     /** Listening statistics, reached from the Library top bar and from Settings. */
     object Stats : Screen("stats")
+    /** The yearly recap of one calendar year, reached from the Stats page and Home. */
+    object Recap : Screen("recap/{year}") {
+        const val ARG_YEAR = "year"
+        fun createRoute(year: Int) = "recap/$year"
+    }
     /** Always shows what is playing, so it takes no argument. */
     object Player : Screen("player")
     object BookDetails : Screen("book/{id}") {

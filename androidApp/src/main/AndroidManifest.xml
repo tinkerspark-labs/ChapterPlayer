@@ -65,6 +65,17 @@
             android:exported="true"
             android:grantUriPermissions="false" />
 
+        <!-- Recap pictures for the share sheet: one cache folder, read access granted per share, never exported -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.recap"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/recap_paths" />
+        </provider>
+
         <!-- WorkManager's foreground service, typed for the download worker -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

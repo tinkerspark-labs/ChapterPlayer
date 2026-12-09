@@ -17,7 +17,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 /**
- * The series the person took off Home's Continue Series shelf, on this phone only (no server is told). Each is kept by
+ * The series the person took off one of Home's series shelves (Continue Series, or Next in your series), on this phone only (no server is told). Each is kept by
  * its `SeriesRemoval.key` with the series' latest listening time at the removal: the series stays off the shelf until
  * something in it is played or marked later than that.
  */
@@ -46,31 +46,38 @@ class InMemoryHiddenSeries(initial: Map<String, Long> = emptyMap()) : HiddenSeri
     override suspend fun unhide(key: String) { map.value = map.value - key }
 }
 
+/** The settings key of the Continue Series list; Home's Next in your series shelf keeps its own (see the Koin module). */
+const val CONTINUE_SERIES_KEY = "continue_series_hidden"
+const val NEXT_IN_SERIES_KEY = "next_in_series_hidden"
+
 /**
  * In the settings DataStore, as one JSON object of series key to time. A value that cannot be read, or a read that
  * fails, counts as nothing hidden.
  */
-class DataStoreHiddenSeries(private val store: DataStore<Preferences>) : HiddenSeriesRepository {
+class DataStoreHiddenSeries(
+    private val store: DataStore<Preferences>,
+    keyName: String = CONTINUE_SERIES_KEY,
+) : HiddenSeriesRepository {
+    private val prefKey = stringPreferencesKey(keyName)
 
     // A read that fails (as AppSettings treats it) counts as nothing hidden, so Home never fails over this list.
     override val hidden: Flow<Map<String, Long>> = store.data
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-        .map { decode(it[KEY]) }
+        .map { decode(it[prefKey]) }
         .distinctUntilChanged()
 
     override suspend fun hide(key: String, playedAtMs: Long) {
-        store.edit { prefs -> prefs[KEY] = encode(decode(prefs[KEY]) + (key to playedAtMs)) }
+        store.edit { prefs -> prefs[prefKey] = encode(decode(prefs[prefKey]) + (key to playedAtMs)) }
     }
 
     override suspend fun unhide(key: String) {
         store.edit { prefs ->
-            val now = decode(prefs[KEY])
-            if (key in now) prefs[KEY] = encode(now - key)
+            val now = decode(prefs[prefKey])
+            if (key in now) prefs[prefKey] = encode(now - key)
         }
     }
 
     private companion object {
-        val KEY = stringPreferencesKey("continue_series_hidden")
         val SERIALIZER = MapSerializer(String.serializer(), Long.serializer())
 
         fun encode(map: Map<String, Long>): String = Json.encodeToString(SERIALIZER, map)

@@ -105,6 +105,10 @@ Local guards (all host-tested; each is one function in `MarkFinished.kt` unless 
 - `ui/stats` holds `StatsScreen`, `StatsViewModel` (route `stats`, from the Library top bar and Settings; a minute ticker follows midnight) and `HeatColors.kt`, where `HeatColorsTest` checks the level contrast in both themes.
 - Host-tested only
 
+- Yearly recap (`domain/stats/Recap.kt`, `RecapCards.kt`, `ui/recap`): `buildRecap(input, year)` works one calendar year in the phone's zone out of the Stats inputs; under 1 hour (`RECAP_MIN_SECONDS`) there is none. The log has no time of day, so the personality is WEEKEND (45% of seconds on a weekend), MARATHON (a 5 h day) or STEADY (60% of days), in that order.
+- A year known only from imported history has hours and streak only (`hasBookDetail` false). `recapCards(report, hideTitles)` is the card list; with titles hidden no title or author string is in any card, and covers become spines.
+- Home shows the card from 1 December (`homeRecapYear`) until dismissed (`recap_dismissed_year`); past years open from the Stats page. Share draws a card at 1080 x 1920 into a `GraphicsLayer` (`RecapCapture`), saves a PNG in `cache/recap` and hands it to the share sheet through `FileProvider` (`LocalImageSharer`; none on iOS). The file name has no book data; old files go at the next share.
+
 ## Cross sync when a server is added
 
 - Cross sync when a server is added (Settings, Downloads, "Sync listening when a server is added", off by default, only with mirroring on): after a server's first successful sync the coordinator calls `BookRepository.syncCopies(serverId)`.

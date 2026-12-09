@@ -25,6 +25,14 @@ class AppSettingsTest {
     private fun tempFile(): File = File.createTempFile("settings", ".preferences_pb").also { it.delete(); it.deleteOnExit() }
 
     @Test
+    fun `dismissed recap year survives a restart`() = runTest {
+        val store = InMemoryPreferencesDataStore()
+        assertEquals(0, DataStoreAppSettings(store).recapDismissedYear.first())
+        DataStoreAppSettings(store).setRecapDismissedYear(2026)
+        assertEquals(2026, DataStoreAppSettings(store).recapDismissedYear.first())
+    }
+
+    @Test
     fun `a new install uses follow system, large covers and resume on car connect`() = runTest {
         val settings = DataStoreAppSettings(InMemoryPreferencesDataStore())
 

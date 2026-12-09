@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -98,6 +99,19 @@ import com.chapterplayer.ui.theme.TextSecondary
 import com.chapterplayer.ui.theme.TextTertiary
 import org.koin.compose.viewmodel.koinViewModel
 
+/** "Your 2026 recap": opens that year's recap. */
+@Composable
+private fun RecapRow(year: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SurfaceElevated)
+            .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Your $year recap", style = MaterialTheme.typography.titleMedium, color = AmberGold, modifier = Modifier.weight(1f))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextSecondary)
+    }
+}
+
 /** Tabular figures, so numbers line up and do not shift as they change. */
 private val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
@@ -107,6 +121,7 @@ private val Tabular = TextStyle(fontFeatureSettings = "tnum")
 fun StatsScreen(
     onBack: () -> Unit,
     onOpenGroup: (LibraryView, String) -> Unit,
+    onOpenRecap: (Int) -> Unit = {},
     viewModel: StatsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -143,6 +158,7 @@ fun StatsScreen(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            state.recapYears.forEach { year -> RecapRow(year) { onOpenRecap(year) } }
             PeriodSwitch(state.period, viewModel::onPeriodSelected)
             val report = state.report
             if (report == null) {

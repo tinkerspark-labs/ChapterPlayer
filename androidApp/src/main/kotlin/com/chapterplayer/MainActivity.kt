@@ -30,6 +30,9 @@ import com.chapterplayer.domain.widgets.shouldHandleWidgetResume
 import com.chapterplayer.domain.playback.EXTRA_OPEN_PLAYER
 import com.chapterplayer.domain.playback.OpenPlayerRequest
 import com.chapterplayer.navigation.AppNavigation
+import androidx.compose.ui.graphics.asAndroidBitmap
+import com.chapterplayer.ui.components.ImageSharer
+import com.chapterplayer.ui.components.LocalImageSharer
 import com.chapterplayer.ui.components.LocalTextSharer
 import com.chapterplayer.ui.components.TextSharer
 import com.chapterplayer.ui.theme.ChapterPlayerTheme
@@ -90,7 +93,10 @@ class MainActivity : ComponentActivity() {
             }
             ChapterPlayerTheme(mode, font) {
                 // Report a problem hands its text to the system share sheet; the person picks where it goes.
-                CompositionLocalProvider(LocalTextSharer provides TextSharer { title, text -> shareText(title, text) }) {
+                CompositionLocalProvider(
+                    LocalTextSharer provides TextSharer { title, text -> shareText(title, text) },
+                    LocalImageSharer provides ImageSharer { title, fileName, image -> shareImage(title, fileName, image) },
+                ) {
                     AppNavigation()
                 }
             }
@@ -102,6 +108,23 @@ class MainActivity : ComponentActivity() {
             type = "text/plain"
             putExtra(android.content.Intent.EXTRA_SUBJECT, title)
             putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        startActivity(android.content.Intent.createChooser(send, title))
+    }
+
+    /** A recap card: a PNG in the app's cache, handed to the share sheet through a read-only FileProvider address. */
+    private fun shareImage(title: String, fileName: String, image: androidx.compose.ui.graphics.ImageBitmap) {
+        val dir = java.io.File(cacheDir, "recap").apply { mkdirs() }
+        // Pictures from earlier shares are not kept past a day.
+        val oldest = System.currentTimeMillis() - 24 * 3_600_000L
+        dir.listFiles()?.filter { it.lastModified() < oldest }?.forEach { it.delete() }
+        val file = java.io.File(dir, fileName)
+        file.outputStream().use { image.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.recap", file)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(android.content.Intent.createChooser(send, title))
     }

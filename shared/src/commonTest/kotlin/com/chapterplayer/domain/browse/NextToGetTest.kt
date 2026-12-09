@@ -56,4 +56,14 @@ class NextToGetTest {
         val items = listOf(item("a", "Saga", "1", played = 10), item("b", "Saga", "2"), item("c", "Other", "1", played = 99), item("d", "Idle", "1"))
         assertEquals(listOf("other", "saga"), startedSeries(items).map { it.seriesKey })
     }
+
+    @Test
+    fun `a hidden series stays off until something in it is played later`() {
+        val lists = mapOf(seriesCatalogKey("s1", "saga") to known("One", "Two", "Three"))
+        val key = seriesCatalogKey("s1", "saga")
+        val items = listOf(item("a", "Saga", "1", played = 10), item("b", "Saga", "2"))
+        assertEquals(emptyList(), nextToGet(items, lists, hidden = mapOf(key to 10L)))
+        assertEquals(listOf("Three"), nextToGet(items, lists, hidden = mapOf(key to 9L)).map { it.slot.title })
+        assertEquals(10L, nextToGet(items, lists).single().playedAtMs)
+    }
 }

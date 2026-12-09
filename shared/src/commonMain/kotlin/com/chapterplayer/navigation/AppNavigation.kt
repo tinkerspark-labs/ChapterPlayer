@@ -6,12 +6,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
@@ -87,6 +89,7 @@ import com.chapterplayer.ui.settings.ServersSettingsScreen
 import com.chapterplayer.ui.settings.BackupSettingsScreen
 import com.chapterplayer.ui.settings.PlaybackSettingsScreen
 import com.chapterplayer.ui.settings.SettingsHubScreen
+import com.chapterplayer.ui.recap.RecapScreen
 import com.chapterplayer.ui.stats.StatsScreen
 import com.chapterplayer.ui.theme.AmberGold
 import com.chapterplayer.ui.theme.BackgroundDeep
@@ -192,6 +195,9 @@ fun AppNavigation() {
                             modifier = if (showBottomBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                         )
                     }
+                // Neither the mini player nor the tab bar is here (the full player, for one): keep the system navigation bar's room
+                // ourselves, or the screen's bottom row is drawn under it.
+                if (!showBottomBar && !showMiniPlayer) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 if (showBottomBar) {
                     NavigationBar(containerColor = NavBarSurface) {
                         tabs.forEach { item ->
@@ -233,6 +239,7 @@ fun AppNavigation() {
                             onOpenServers = { openServers() },
                             onOpenPlayer = openPlayer,
                             onOpenGroup = openGroup,
+                            onOpenRecap = { year -> navController.navigate(Screen.Recap.createRoute(year)) { launchSingleTop = true } },
                         )
                     }
 
@@ -334,7 +341,16 @@ fun AppNavigation() {
                     }
 
                     composable(Screen.Stats.route) {
-                        StatsScreen(onBack = { navController.popBackStack() }, onOpenGroup = openGroup)
+                        StatsScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenGroup = openGroup,
+                            onOpenRecap = { year -> navController.navigate(Screen.Recap.createRoute(year)) { launchSingleTop = true } },
+                        )
+                    }
+
+                    composable(Screen.Recap.route) { backStackEntry ->
+                        val year = backStackEntry.arguments?.read { getStringOrNull(Screen.Recap.ARG_YEAR) }?.toIntOrNull()
+                        if (year != null) RecapScreen(year = year, onBack = { navController.popBackStack() })
                     }
 
                     composable(Screen.SettingsAppearance.route) {

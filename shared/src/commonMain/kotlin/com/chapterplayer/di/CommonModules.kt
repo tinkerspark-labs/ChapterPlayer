@@ -50,6 +50,7 @@ import com.chapterplayer.ui.player.UpNextViewModel
 import com.chapterplayer.ui.search.SearchViewModel
 import com.chapterplayer.ui.settings.SettingsViewModel
 import com.chapterplayer.ui.settings.DiagnosticsViewModel
+import com.chapterplayer.ui.recap.RecapViewModel
 import com.chapterplayer.ui.stats.StatsViewModel
 import com.chapterplayer.data.diagnostics.DiagnosticsData
 import com.chapterplayer.data.diagnostics.DiagnosticsLogger
@@ -69,6 +70,7 @@ import com.chapterplayer.data.favourites.RoomFavouritesRepository
 import com.chapterplayer.data.series.DataStoreHiddenSeries
 import com.chapterplayer.data.series.DataStoreSeriesCatalog
 import com.chapterplayer.data.series.HiddenSeriesRepository
+import com.chapterplayer.data.series.NEXT_IN_SERIES_KEY
 import com.chapterplayer.data.series.AudibleCatalogSource
 import com.chapterplayer.data.series.SeriesCatalogLookup
 import com.chapterplayer.data.series.SeriesCatalogRepository
@@ -149,6 +151,7 @@ import org.koin.dsl.module
 val DebuggableQualifier = named("debuggable")
 
 val SettingsStoreQualifier = named("settings")
+val HiddenNextToGetQualifier = named("hiddenNextToGet")
 val CredentialsStoreQualifier = named("credentials")
 val ServerStatusStoreQualifier = named("serverStatus")
 
@@ -217,6 +220,8 @@ val commonStoreModule = module {
     single<AppSettings> { DataStoreAppSettings(get(SettingsStoreQualifier)) }
     // The series taken off Home's Continue Series shelf (this phone only, in the settings file under its own key).
     single<HiddenSeriesRepository> { DataStoreHiddenSeries(get(SettingsStoreQualifier)) }
+    // The same for Home's Next in your series shelf, kept apart: hiding there does not touch Continue Series.
+    single<HiddenSeriesRepository>(HiddenNextToGetQualifier) { DataStoreHiddenSeries(get(SettingsStoreQualifier), NEXT_IN_SERIES_KEY) }
     single<SeriesCatalogRepository> { DataStoreSeriesCatalog(get(SettingsStoreQualifier)) }
     // Each server's connections (Plex) and last sync; no secrets.
     single<ServerStatusStore> { DataStoreServerStatusStore(get(ServerStatusStoreQualifier)) }
@@ -437,13 +442,14 @@ val commonViewModelModule = module {
     viewModel { BackupViewModel(get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get(AppScopeQualifier), get()) }
     // The statistics page; its figures are worked out off the main thread.
+    viewModel { params -> RecapViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), library = get()) }
     viewModel { StatsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), library = get()) }
     viewModel { DownloadsViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier)) }
     // "Remove finished downloads" on the Downloads tab and Settings, Downloads and offline.
     viewModel { FinishedDownloadsViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), get(), get(), merging = get(), upNext = get(), library = get()) }
     // Selection mode of a book list (Library, the group pages): one per screen.
     viewModel { BookSelectionViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), overview = get(), merging = get(), favourites = get(), upNext = get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), upNext = get(), hiddenSeries = get(), library = get(), catalog = get(), lookup = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), upNext = get(), hiddenSeries = get(), hiddenNextToGet = get(HiddenNextToGetQualifier), library = get(), catalog = get(), lookup = get(), log = get(), clock = get(), zone = get()) }
     viewModel { SearchViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), library = get()) }
     // The Diagnostics page (debug builds only reach it): read only tables, and the log the report is written to.
     single<DiagnosticsData> { RoomDiagnosticsData(get(), get()) }

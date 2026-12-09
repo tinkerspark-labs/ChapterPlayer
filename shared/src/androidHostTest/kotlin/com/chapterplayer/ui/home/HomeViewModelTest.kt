@@ -67,13 +67,22 @@ class HomeViewModelTest {
         val queue = com.chapterplayer.data.upnext.InMemoryUpNext()
         val hidden = com.chapterplayer.data.series.InMemoryHiddenSeries()
         val catalog = com.chapterplayer.data.series.InMemorySeriesCatalog()
+        val hiddenNext = com.chapterplayer.data.series.InMemoryHiddenSeries()
+        val listening = com.chapterplayer.testing.FakeListeningLog()
+        var nowDay = com.chapterplayer.domain.stats.epochDayOf(2026, 12, 3)
         val vm = HomeViewModel(
             books, servers, downloads, store, monitor, settings, coordinator,
             PlaybackStarter(controller, books, settings, monitor, FakeLocalBookFiles()), Dispatchers.Main,
             favourites = favs,
             upNext = queue,
             hiddenSeries = hidden,
+            hiddenNextToGet = hiddenNext,
             catalog = catalog,
+            log = listening,
+            clock = object : com.chapterplayer.data.stats.ListeningClock {
+                override fun monoMs() = 0L
+                override fun nowMs() = nowDay * com.chapterplayer.domain.stats.MS_PER_DAY
+            },
         )
     }
 
@@ -108,6 +117,60 @@ class HomeViewModelTest {
 
         s.books.progress.value = emptyList()
         assertEquals(emptyList(), state().nextToGet)
+    }
+
+    @Test
+    fun `hiding a next-in-your-series tile leaves it off until the series is played again and undo brings it back`() = runTest {
+        val s = Setup(FakeBookRepository(listOf(seriesBook("s1", "1"), seriesBook("s2", "2"))))
+        val serverId = seriesBook("s1", "1").serverId
+        s.catalog.put(
+            com.chapterplayer.domain.browse.seriesCatalogKey(serverId, "saga"),
+            com.chapterplayer.data.series.StoredSeries(1L, listOf(com.chapterplayer.domain.browse.KnownBook(1.0, "One"), com.chapterplayer.domain.browse.KnownBook(2.0, "Two"), com.chapterplayer.domain.browse.KnownBook(3.0, "Three")))
+        )
+        s.settings.missingBooksLookupFlow.value = true
+        val state = collect(s)
+        s.books.progress.value = listOf(progress("s1", finished = true, lastPlayedAt = 5))
+        val tile = state().nextToGet.single()
+
+        val removal = s.vm.hideNextToGet(tile.key)!!
+        assertEquals(emptyList(), state().nextToGet)
+        assertEquals(emptyMap(), s.hidden.map.value)
+
+        s.vm.undoHideNextToGet(removal)
+        assertEquals(listOf("Three"), state().nextToGet.map { it.slot.title })
+
+        s.vm.hideNextToGet(tile.key)
+        s.books.progress.value = listOf(progress("s1", finished = true, lastPlayedAt = 6))
+        assertEquals(listOf("Three"), state().nextToGet.map { it.slot.title })
+        assertNull(s.vm.hideNextToGet("gone"))
+    }
+
+    private fun hourOn(day: Int) = com.chapterplayer.data.stats.ListeningLogEntry(day, "abs_a", "s1", com.chapterplayer.data.model.ServerSource.ABS, 7_200, 7_200)
+
+    @Test
+    fun `home recap shows from 1 Dec and closes for the year when dismissed`() = runTest {
+        val s = Setup(FakeBookRepository(listOf(seriesBook("s1", "1"))))
+        s.listening.log.value = listOf(hourOn(com.chapterplayer.domain.stats.epochDayOf(2026, 5, 1)))
+        val state = collect(s)
+        assertEquals(2026, state().recapYear)
+
+        s.vm.dismissRecap()
+
+        assertNull(state().recapYear)
+        assertEquals(2026, s.settings.recapDismissedYearFlow.value)
+    }
+
+    @Test
+    fun `home recap is hidden before 1 Dec and for a thin year`() = runTest {
+        val s = Setup(FakeBookRepository(listOf(seriesBook("s1", "1"))))
+        s.nowDay = com.chapterplayer.domain.stats.epochDayOf(2026, 11, 30)
+        s.listening.log.value = listOf(hourOn(com.chapterplayer.domain.stats.epochDayOf(2026, 5, 1)))
+        val state = collect(s)
+        assertNull(state().recapYear)
+
+        s.nowDay = com.chapterplayer.domain.stats.epochDayOf(2026, 12, 2)
+        s.listening.log.value = listOf(com.chapterplayer.data.stats.ListeningLogEntry(com.chapterplayer.domain.stats.epochDayOf(2026, 5, 1), "abs_a", "s1", com.chapterplayer.data.model.ServerSource.ABS, 600, 600))
+        assertNull(state().recapYear)
     }
 
     @Test
