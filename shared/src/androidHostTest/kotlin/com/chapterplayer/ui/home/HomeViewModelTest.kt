@@ -66,12 +66,14 @@ class HomeViewModelTest {
         val favs = com.chapterplayer.data.favourites.InMemoryFavourites()
         val queue = com.chapterplayer.data.upnext.InMemoryUpNext()
         val hidden = com.chapterplayer.data.series.InMemoryHiddenSeries()
+        val catalog = com.chapterplayer.data.series.InMemorySeriesCatalog()
         val vm = HomeViewModel(
             books, servers, downloads, store, monitor, settings, coordinator,
             PlaybackStarter(controller, books, settings, monitor, FakeLocalBookFiles()), Dispatchers.Main,
             favourites = favs,
             upNext = queue,
             hiddenSeries = hidden,
+            catalog = catalog,
         )
     }
 
@@ -87,6 +89,25 @@ class HomeViewModelTest {
         assertEquals(emptyList(), state().continueSeries)
         s.books.progress.value = listOf(progress("s1", finished = true, lastPlayedAt = 6))
         assertEquals(listOf("s2"), state().continueSeries.map { it.book.id })
+    }
+
+    @Test
+    fun `the next-in-your-series shelf shows a missing book only with the setting on and the series started`() = runTest {
+        val s = Setup(FakeBookRepository(listOf(seriesBook("s1", "1"), seriesBook("s2", "2"))))
+        val serverId = seriesBook("s1", "1").serverId
+        s.catalog.put(
+            com.chapterplayer.domain.browse.seriesCatalogKey(serverId, "saga"),
+            com.chapterplayer.data.series.StoredSeries(1L, listOf(com.chapterplayer.domain.browse.KnownBook(1.0, "One"), com.chapterplayer.domain.browse.KnownBook(2.0, "Two"), com.chapterplayer.domain.browse.KnownBook(3.0, "Three")))
+        )
+        val state = collect(s)
+        s.books.progress.value = listOf(progress("s1", finished = true, lastPlayedAt = 5))
+        assertEquals(emptyList(), state().nextToGet)
+
+        s.settings.missingBooksLookupFlow.value = true
+        assertEquals(listOf("Three"), state().nextToGet.map { it.slot.title })
+
+        s.books.progress.value = emptyList()
+        assertEquals(emptyList(), state().nextToGet)
     }
 
     @Test

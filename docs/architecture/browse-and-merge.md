@@ -25,7 +25,12 @@ Keep it current when this area changes.
 ## Missing books in a series
 - Setting `missingBooksLookup` (Settings, Library; off by default). `SeriesCatalogLookup` asks the person's Audiobookshelf server (`/api/search/books`, provider audible) for a series, at most weekly per series, failures silent; `knownBooksOf` reads the results; `SeriesCatalogRepository` keeps them in the settings DataStore.
 - Store: Settings, Library has an Audible store picker (`AudibleStore`, default United States): it names the server's metadata provider (`audible.uk` and so on) and the search link's address; changing it clears the saved lists. Backup: a store that finds nothing falls back to the United States one; a gap in the numbers is searched as "<series> book N" (six at most).
+- Chain: `SeriesCatalogLookup` runs the Audiobookshelf search (ABS servers only), then each fallback `SeriesSource`: `AudibleCatalogSource` asks Audible's public catalogue (anonymous GET `api.<store>/1.0/catalog/products`, series name only, no sign-in). A step runs only if the one before found nothing; a failing step moves on; all failing retries in a day.
+- Jellyfin and Plex servers use the fallbacks alone. Open Library is not wired (its search has no series numbers).
 - `seriesView` (`domain/browse/MissingBooks.kt`) merges them with the owned books (by number or title; doubt means owned; a boxed set "Books 1-3" stands for each book in its title). The Next card shows only once a book of the series has progress. `GroupDetailScreen` draws `SeriesWithMissing` for a series with missing books; each missing book opens `audibleSearchUrl`.
+
+- Home shelf "Next in your series" (`NextToGetShelf`, `nextToGet` in `domain/browse/NextToGet.kt`): one missing book per started series that has a saved list, the series played most recently first, each opening its Audible search; hidden while the setting is off.
+- When Home opens, `HomeViewModel` asks `SeriesCatalogLookup` to refresh the saved lists of the five most recently played started series (each at most weekly), so the shelf fills without opening every series page.
 
 ## Home's Continue Series shelf
 

@@ -3,7 +3,7 @@ package com.chapterplayer.ui.library
 import com.chapterplayer.data.connectivity.ConnectivityMonitor
 import com.chapterplayer.data.series.InMemorySeriesCatalog
 import com.chapterplayer.data.series.StoredSeries
-import com.chapterplayer.data.series.seriesCatalogKey
+import com.chapterplayer.domain.browse.seriesCatalogKey
 import com.chapterplayer.domain.browse.BrowseQueryStore
 import com.chapterplayer.domain.browse.KnownBook
 import com.chapterplayer.testing.FakeAppSettings

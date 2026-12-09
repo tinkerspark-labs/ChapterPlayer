@@ -18,9 +18,6 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-/** The key of a series' saved list: the server whose copy gave the series, then the series key the groups use. */
-fun seriesCatalogKey(serverId: String, seriesKey: String) = "$serverId|$seriesKey"
-
 /** The books a series is known to hold, and when that was last asked (epoch ms; the lookup decides when it is stale). */
 @Serializable
 data class StoredSeries(val fetchedAtMs: Long, val books: List<KnownBook>)

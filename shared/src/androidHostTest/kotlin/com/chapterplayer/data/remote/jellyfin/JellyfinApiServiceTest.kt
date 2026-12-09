@@ -104,7 +104,7 @@ class JellyfinApiServiceTest {
             "ParentId" to "40fd54c7fab6b3a985f36b461a437081",
             "IncludeItemTypes" to "AudioBook",
             "Recursive" to "true",
-            "Fields" to "People,Overview,Genres,DateCreated,ProviderIds",
+            "Fields" to "People,Overview,Genres,Tags,DateCreated,ProviderIds",
             "EnableUserData" to "true",
             "EnableImageTypes" to "Primary",
             "StartIndex" to "0",
@@ -123,7 +123,7 @@ class JellyfinApiServiceTest {
 
         val url = requests.single().url
         assertEquals("/Items/0bdd952d73af33d8d4421dfdb2f25919", url.encodedPath)
-        assertEquals(mapOf("Fields" to "Chapters,People,Overview,Genres,Studios,MediaSources"),
+        assertEquals(mapOf("Fields" to "Chapters,People,Overview,Genres,Tags,Studios,MediaSources"),
             url.parameters.names().associateWith { url.parameters.getAll(it)!!.single() })
         assertEquals("AudioBook", item.type)
         assertEquals(360_000_000_000L, item.runTimeTicks)

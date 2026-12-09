@@ -3,6 +3,7 @@ package com.chapterplayer.data.source
 import com.chapterplayer.data.auth.SignInRequiredException
 import com.chapterplayer.data.model.Chapter
 import com.chapterplayer.data.model.LibraryInfo
+import com.chapterplayer.data.model.SeriesRef
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.remote.InstallId
@@ -408,7 +409,7 @@ class JellyfinLibrarySourceTest {
         assertEquals("jf_0bdd952d73af33d8d4421dfdb2f25919", session.bookId)
         assertTrue(session.sessionId.startsWith("jf-0bdd952d73af33d8d4421dfdb2f25919-"), session.sessionId)
         assertEquals("/jellyfin/Items/0bdd952d73af33d8d4421dfdb2f25919", requests.single().url.encodedPath)
-        assertEquals("Chapters,People,Overview,Genres,Studios,MediaSources", requests.single().url.parameters["Fields"])
+        assertEquals("Chapters,People,Overview,Genres,Tags,Studios,MediaSources", requests.single().url.parameters["Fields"])
     }
 
     @Test
@@ -566,5 +567,21 @@ class JellyfinLibrarySourceTest {
         val e = assertFailsWith<Exception> { src.fetchProgressReading(server, "jf_$pushItem") }
         assertEquals("ReadRefusedException", e::class.simpleName)
         assertTrue(signedOut.isEmpty())
+    }
+
+    @Test
+    fun `the book list and the details ask for tags`() = runTest {
+        val src = library()
+        src.fetchSnapshot(server)
+        src.fetchBookDetails(server, "jf_0bdd952d73af33d8d4421dfdb2f25919")
+        val fields = requests.mapNotNull { it.url.parameters["Fields"] }
+        assertTrue(fields.isNotEmpty() && fields.all { "Tags" in it.split(",") }, fields.toString())
+    }
+
+    @Test
+    fun `details take the series from the tags`() = runTest {
+        val body = """{"Id":"0bdd952d73af33d8d4421dfdb2f25919","Type":"AudioBook","RunTimeTicks":360000000000,"Tags":["Series: Test Saga","Series Position: 1","Series Position End: 3"]}"""
+        val details = assertNotNull(source { Answer(body) }.fetchBookDetails(server, "jf_0bdd952d73af33d8d4421dfdb2f25919"))
+        assertEquals(SeriesRef("Test Saga", "1-3"), details.series.single())
     }
 }

@@ -103,6 +103,8 @@ data class JellyfinItemDto(
     @SerialName("People") val people: List<JellyfinPersonDto> = emptyList(),
     @SerialName("Overview") val overview: String? = null,
     @SerialName("Genres") val genres: List<String> = emptyList(),
+    /** Only with `Fields=Tags`. The Dust Jacket plugin writes the series as tags. */
+    @SerialName("Tags") val tags: List<String> = emptyList(),
     @SerialName("Studios") val studios: List<JellyfinNameDto> = emptyList(),
     @SerialName("ProductionYear") val productionYear: Int? = null,
     @SerialName("DateCreated") val dateCreated: String? = null,

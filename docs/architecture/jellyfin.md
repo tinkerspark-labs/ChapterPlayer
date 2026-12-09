@@ -78,3 +78,7 @@ Keep it current when this area changes.
 - A server error on `/QuickConnect/Enabled` is a server error, not "off".
 - Known and accepted: whoever approves the code becomes the signed-in user on that row (Sign in again does not check it is the same user; the password path allows the same by typing another name; the stored server id is checked).
 - Leaving the screen ends the wait through the ViewModel scope (not a `DisposableEffect`, which would also cancel it on rotation).
+
+## Series from the Dust Jacket tags
+The Dust Jacket plugin writes a book's series as tags, because Jellyfin does not return `SeriesName` for audiobooks. The list and details requests ask for `Fields=Tags`; `jellyfinSeries` (domain/browse) reads `Series: <name>`, `Series Position: <number>` and, for a box set, `Series Position End: <last>`, and gives the book its series name and a position ("3.5", or "1-3" for a box set).
+Two different `Series:` tags mean stale tags (Jellyfin only adds tags): no series. A book without tags has no series, as before. The name is taken as written (no ABS "#number" parsing). Design: `docs/superpowers/specs/2026-12-08-jellyfin-series-tags-design.md`.

@@ -16,6 +16,9 @@ enum class AudibleStore(val label: String, val host: String, val provider: Strin
     JP("Japan", "www.audible.co.jp", "audible.jp"),
     IN("India", "www.audible.in", "audible.in");
 
+    /** Audible's public catalogue host for this store ("api.audible.com"). */
+    val catalogHost: String get() = "api." + host.removePrefix("www.")
+
     companion object {
         /** The store saved under [code] (its name); the United States when there is none or it is unknown. */
         fun fromCode(code: String?): AudibleStore = entries.firstOrNull { it.name == code } ?: US

@@ -15,7 +15,7 @@ plugins {
 kotlin {
     android {
         namespace = "com.chapterplayer.shared"
-        compileSdk = 37
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 26
 
         // Fonts live in src/androidMain/res until Compose Multiplatform resources arrive.

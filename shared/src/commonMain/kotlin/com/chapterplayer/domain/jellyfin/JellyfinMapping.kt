@@ -6,6 +6,7 @@ import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.remote.jellyfin.dto.JellyfinChapterDto
 import com.chapterplayer.data.remote.jellyfin.dto.JellyfinItemDto
 import com.chapterplayer.data.remote.jellyfin.dto.JellyfinUserDataDto
+import com.chapterplayer.domain.browse.jellyfinSeries
 import com.chapterplayer.domain.playback.ServerProgress
 import kotlin.time.Instant
 
@@ -32,7 +33,7 @@ fun jellyfinTimeMs(iso: String?): Long {
 }
 
 /**
- * One `AudioBook` item as a book; null when it has no id or is not an `AudioBook`. The author is the first `Author`
+ * One `AudioBook` item as a book (its series from the Dust Jacket tags, see [jellyfinSeries]); null when it has no id or is not an `AudioBook`. The author is the first `Author`
  * person (12.0+), else the album artist, else the first artist, else blank; the narrators are the `Narrator` people.
  * The cover is the item's primary image under [base] (anonymous: no token), or none. The stream address is built when
  * playback starts.
@@ -47,6 +48,7 @@ fun jellyfinItemToBook(item: JellyfinItemDto, base: String, serverId: String, li
     val narrator = item.people
         .filter { it.type.equals("Narrator", ignoreCase = true) && !it.name.isNullOrBlank() }
         .joinToString(", ") { it.name!! }
+    val series = jellyfinSeries(item.tags)
     return AudioBook(
         id = jellyfinBookId(id),
         title = item.name.orEmpty(),
@@ -60,7 +62,8 @@ fun jellyfinItemToBook(item: JellyfinItemDto, base: String, serverId: String, li
         serverId = serverId,
         libraryId = libraryId,
         addedAt = jellyfinTimeMs(item.dateCreated),
-        seriesName = item.seriesName?.takeIf { it.isNotBlank() },
+        seriesName = series?.name ?: item.seriesName?.takeIf { it.isNotBlank() },
+        seriesSequence = series?.sequence,
         publishedYear = (item.productionYear ?: 0).coerceAtLeast(0),
     )
 }

@@ -20,11 +20,15 @@ data class SeriesSlot(
 data class SeriesView(val slots: List<SeriesSlot>, val next: SeriesSlot?)
 
 private fun sequenceOf(item: BrowseItem): Double? =
-    item.book.seriesSequence?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: boxedRange(item.book.title)?.first?.toDouble()
+    item.book.seriesSequence?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: rangeOf(item)?.first?.toDouble()
+
+/** The books a boxed set holds: from its title ("Books 1-3") or from a series number that is a range ("#1-3"). */
+private fun rangeOf(item: BrowseItem): IntRange? =
+    boxedRange(item.book.title) ?: item.book.seriesSequence?.let { rangeAfter(it.lowercase(), 0) }
 
 /** Every number an owned book stands for: its own, and for a boxed set all the books in its title. */
 private fun coveredNumbers(item: BrowseItem): Set<Double> =
-    (listOfNotNull(sequenceOf(item)) + (boxedRange(item.book.title)?.map { it.toDouble() }.orEmpty())).toSet()
+    (listOfNotNull(sequenceOf(item)) + (rangeOf(item)?.map { it.toDouble() }.orEmpty())).toSet()
 
 /**
  * The books a boxed set holds, read from its title: "Books 1-3", "Books 1 to 3", "Volumes 4 through 6". Null for an ordinary
@@ -66,7 +70,7 @@ private fun rangeAfter(t: String, start: Int): IntRange? {
     return if (b > a && b - a <= MAX_BOX) a..b else null
 }
 
-private const val MAX_BOX = 30
+internal const val MAX_BOX = 30
 
 private fun started(item: BrowseItem): Boolean = item.progress?.let { it.isFinished || it.positionMs > 0 } == true
 
@@ -90,7 +94,7 @@ fun seriesView(group: BookGroup, known: List<KnownBook>): SeriesView {
         .map { SeriesSlot(it.sequence, it.title, null) }
     val furthest = owned.filter(::started).flatMap { coveredNumbers(it) }.maxOrNull()
     val next = furthest?.let { f -> missing.filter { it.sequence!! > f }.minByOrNull { it.sequence!! } }
-    val slots = (owned.map { SeriesSlot(sequenceOf(it), it.book.title, it, end = boxedRange(it.book.title)?.last?.toDouble()) } + missing)
+    val slots = (owned.map { SeriesSlot(sequenceOf(it), it.book.title, it, end = rangeOf(it)?.last?.toDouble()) } + missing)
         .sortedWith(compareBy<SeriesSlot> { it.sequence == null }.thenBy { it.sequence ?: 0.0 }) // stable: unnumbered owned keep group order
         .map { if (it === next) it.copy(isNext = true) else it }
     return SeriesView(slots, next?.copy(isNext = true))

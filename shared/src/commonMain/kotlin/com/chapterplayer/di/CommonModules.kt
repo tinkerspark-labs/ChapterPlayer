@@ -69,6 +69,7 @@ import com.chapterplayer.data.favourites.RoomFavouritesRepository
 import com.chapterplayer.data.series.DataStoreHiddenSeries
 import com.chapterplayer.data.series.DataStoreSeriesCatalog
 import com.chapterplayer.data.series.HiddenSeriesRepository
+import com.chapterplayer.data.series.AudibleCatalogSource
 import com.chapterplayer.data.series.SeriesCatalogLookup
 import com.chapterplayer.data.series.SeriesCatalogRepository
 import com.chapterplayer.data.playback.BackgroundWork
@@ -261,7 +262,10 @@ val commonServerModule = module {
     // Up next, the queue of books to play after the current one (on this phone only).
     single<UpNextRepository> { RoomUpNextRepository(get()) }
     single<AbsAuthorizer> { AbsSessionManager(get(), get()) }
-    single { SeriesCatalogLookup(get(), get(), get(), get(), get()) }
+    single {
+        val settings = get<AppSettings>()
+        SeriesCatalogLookup(get(), get(), get(), get(), settings, listOf(AudibleCatalogSource(get()) { settings.audibleStore.first() }))
+    }
     // Lives as long as the app: syncs servers whichever screen is open.
     single<CoroutineScope>(AppScopeQualifier) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     // Where the browse view models do their list work; tests pass their own.
@@ -439,7 +443,7 @@ val commonViewModelModule = module {
     viewModel { FinishedDownloadsViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), get(), get(), merging = get(), upNext = get(), library = get()) }
     // Selection mode of a book list (Library, the group pages): one per screen.
     viewModel { BookSelectionViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), overview = get(), merging = get(), favourites = get(), upNext = get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), upNext = get(), hiddenSeries = get(), library = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), upNext = get(), hiddenSeries = get(), library = get(), catalog = get(), lookup = get()) }
     viewModel { SearchViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), library = get()) }
     // The Diagnostics page (debug builds only reach it): read only tables, and the log the report is written to.
     single<DiagnosticsData> { RoomDiagnosticsData(get(), get()) }

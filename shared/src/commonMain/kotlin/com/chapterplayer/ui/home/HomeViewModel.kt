@@ -27,6 +27,14 @@ import com.chapterplayer.domain.browse.withoutFilters
 import com.chapterplayer.domain.browse.BrowseSort
 import com.chapterplayer.domain.browse.ResumeInfo
 import com.chapterplayer.domain.browse.SeriesRemoval
+import com.chapterplayer.domain.browse.AudibleStore
+import com.chapterplayer.domain.browse.KnownBook
+import com.chapterplayer.domain.browse.NextToGet
+import com.chapterplayer.domain.browse.nextToGet
+import com.chapterplayer.domain.browse.startedSeries
+import com.chapterplayer.data.series.NoSeriesCatalog
+import com.chapterplayer.data.series.SeriesCatalogLookup
+import com.chapterplayer.data.series.SeriesCatalogRepository
 import com.chapterplayer.domain.browse.continueSeries
 import com.chapterplayer.domain.browse.continueSeriesRemoval
 import com.chapterplayer.data.series.HiddenSeriesRepository
@@ -95,6 +103,10 @@ data class HomeUiState(
     val favouriteIds: Set<String> = emptySet(),
     /** Up next in queue order (never filtered: it is the person's own list); empty hides the shelf. */
     val upNext: List<BrowseItem> = emptyList(),
+    /** The "Next in your series" shelf: a missing book of each started series (the missing-books setting is on); empty hides it. */
+    val nextToGet: List<NextToGet> = emptyList(),
+    /** The Audible store the shelf's links open. */
+    val audibleStore: AudibleStore = AudibleStore.US,
 ) {
     /** Whether this book cannot play now (offline or Downloaded only, and not on the phone). */
     fun dimmed(item: BrowseItem): Boolean = isDimmed(item.downloadState, online, downloadedOnly)
@@ -117,6 +129,10 @@ class HomeViewModel(
     private val hiddenSeries: HiddenSeriesRepository = NoHiddenSeries,
     /** The app's one merged library (one merge shared by every reader); without Koin (tests) a private one. */
     private val library: MergedLibrary = MergedLibrary(books, downloads, merging),
+    /** The saved lists of each series' known books (see `SeriesCatalogLookup`). */
+    catalog: SeriesCatalogRepository = NoSeriesCatalog,
+    /** Fills the saved lists of the started series in the background (null in tests). */
+    private val lookup: SeriesCatalogLookup? = null,
 ) : ViewModel() {
 
     private class Local(val starting: Boolean = false, val error: String? = null)
@@ -126,7 +142,14 @@ class HomeViewModel(
     // What runs once the copy picked in the sheet has started (opening the player).
     private var afterSheetStart: () -> Unit = {}
 
-    private class Extras(val local: Local, val context: MergeContext?, val sheetOpen: Boolean)
+    /** The missing-books inputs: the setting, the store, and the saved lists by series key. */
+    private class Missing(val on: Boolean, val store: AudibleStore, val known: Map<String, List<KnownBook>>)
+
+    private class Extras(val local: Local, val context: MergeContext?, val sheetOpen: Boolean, val missing: Missing)
+
+    private val missing = combine(settings.missingBooksLookup, settings.audibleStore, catalog.lists) { on, store, lists ->
+        Missing(on, store, lists.mapValues { it.value.books })
+    }
 
     /** The person's own lists and the saved filter: what the shelves are cut from. */
     private class Shelves(
@@ -136,6 +159,16 @@ class HomeViewModel(
         val hidden: Map<String, Long>,
     )
 
+    init {
+        // Once per visit, with the setting on: refresh the saved lists of the few series played most recently (each is asked
+        // at most weekly, see SeriesCatalogLookup), so the Next in your series shelf has something to show.
+        if (lookup != null) viewModelScope.launch {
+            if (!settings.missingBooksLookup.first()) return@launch
+            val items = library.items.first { it.isNotEmpty() }
+            startedSeries(items).take(MAX_SERIES_PER_VISIT).forEach { lookup.refreshIfStale(it.serverId, it.seriesKey, it.title, it.author) }
+        }
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         library.items,
         servers.observeAll(),
@@ -143,7 +176,7 @@ class HomeViewModel(
         combine(connectivity.isOnline, settings.downloadedOnly, syncCoordinator.state) { online, downloadedOnly, sync ->
             Triple(online, downloadedOnly, sync.isSyncing)
         },
-        combine(local, merging.context, sheetOpen) { local, context, open -> Extras(local, context, open) }
+        combine(local, merging.context, sheetOpen, missing) { local, context, open, missing -> Extras(local, context, open, missing) }
     ) { items, serverList, shelves, (online, downloadedOnly, syncing), extras ->
         val rawQuery = shelves.query
         val favouriteIds = shelves.favouriteIds
@@ -175,6 +208,8 @@ class HomeViewModel(
             favourites = favouritesShelf(applyQuery(items, query, favouriteIds), favouriteIds),
             favouriteIds = favouriteIds,
             upNext = resolveUpNext(queue, items).entries.map { it.entry },
+            nextToGet = if (extras.missing.on) nextToGet(items, extras.missing.known) else emptyList(),
+            audibleStore = extras.missing.store,
             hasServers = serverList.isNotEmpty(),
             isLoading = false,
             hasBooks = items.isNotEmpty(),
@@ -279,6 +314,9 @@ class HomeViewModel(
 
     private companion object {
         const val RECENT_LIMIT = 20
+
+        /** Series asked about when Home opens; the rest wait for a later visit or the series page. */
+        const val MAX_SERIES_PER_VISIT = 5
 
         // The user's filters apply; the shelves keep their own order whatever the Library sort is.
         fun inProgressShelf(items: List<BrowseItem>, query: BrowseQuery, favouriteIds: Set<String>) =

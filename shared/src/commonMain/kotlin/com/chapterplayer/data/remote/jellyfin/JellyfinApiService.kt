@@ -206,7 +206,7 @@ class JellyfinApiService(
         const val JSON = "application/json"
         /** The longest the public-info read may take, start to end. */
         const val PUBLIC_INFO_TIMEOUT_MS = 10_000L
-        const val LIST_FIELDS = "People,Overview,Genres,DateCreated,ProviderIds"
-        const val DETAIL_FIELDS = "Chapters,People,Overview,Genres,Studios,MediaSources"
+        const val LIST_FIELDS = "People,Overview,Genres,Tags,DateCreated,ProviderIds"
+        const val DETAIL_FIELDS = "Chapters,People,Overview,Genres,Tags,Studios,MediaSources"
     }
 }

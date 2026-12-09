@@ -197,4 +197,33 @@ class JellyfinMappingTest {
         assertEquals(2021, jellyfinItemToBook(item12().copy(productionYear = 2021), "https://jf.test/jellyfin", "row-1", "view-1")!!.publishedYear)
         assertEquals(0, jellyfinItemToBook(item12(), "https://jf.test/jellyfin", "row-1", "view-1")!!.publishedYear)
     }
+
+    private fun book(vararg tags: String, seriesName: String? = null) =
+        jellyfinItemToBook(item12().copy(tags = tags.toList(), seriesName = seriesName), "https://jf.test/jellyfin", "row-1", "view-1")!!
+
+    @Test
+    fun `series tags give the series and its number`() {
+        val b = book("Series: Test Saga", "Series Position: 2")
+        assertEquals("Test Saga", b.seriesName)
+        assertEquals("2", b.seriesSequence)
+    }
+
+    @Test
+    fun `a box set tagged with an end reads as first to last`() {
+        assertEquals("1-3", book("Series: Test Saga", "Series Position: 1", "Series Position End: 3").seriesSequence)
+    }
+
+    @Test
+    fun `a book without series tags keeps what the server named and has no number`() {
+        val b = book(seriesName = "Harbour Tales")
+        assertEquals("Harbour Tales", b.seriesName)
+        assertNull(b.seriesSequence)
+    }
+
+    @Test
+    fun `stale tags with two series give no tag series`() {
+        val b = book("Series: One", "Series: Two", "Series Position: 1", seriesName = null)
+        assertNull(b.seriesName)
+        assertNull(b.seriesSequence)
+    }
 }

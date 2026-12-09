@@ -101,4 +101,11 @@ class MissingBooksTest {
         assertEquals(1, v.slots.size)
         assertNull(v.next)
     }
+
+    @Test
+    fun `a series number that is a range covers those books`() {
+        val v = view(group(item("a", "1-3", "Collection")), known("One", "Two", "Three", "Four"))
+        assertEquals(listOf("Collection", "Four"), v.slots.map { it.title })
+        assertEquals(3.0, v.slots.first().end)
+    }
 }

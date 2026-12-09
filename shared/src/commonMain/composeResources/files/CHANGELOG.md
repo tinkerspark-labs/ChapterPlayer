@@ -2,6 +2,18 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.13 (9 December 2026)
+**New**
+- **Next in your series (Home):** a shelf shows the next book to get in each series you have started, with a link that searches for it in Audible. It needs "Missing books in a series" in Settings, Library, which is off until you turn it on.
+- **Missing books for Jellyfin and Plex too:** if your Audiobookshelf server finds nothing for a series, or you do not use one, the series name alone goes to Audible's public catalogue (no sign-in, nothing else sent). Settings, Library says so.
+- **Jellyfin series:** books that carry the Dust Jacket plugin's series tags now show their series and position, so Go to series, the series page and Next in series work for them. A boxed set marked as books 1 to 3 counts as each of them.
+
+**Fixed**
+- **Boxed sets named like "Saga #1-3":** the series page now reads them as the series "Saga" covering books 1 to 3, so the missing books show.
+
+**Under the hood**
+- Updated Kotlin to 2.5.0, Compose to 1.13 and other libraries; built against Android 37.1.
+
 ## 0.5.12 (8 December 2026)
 **New**
 - **Missing books in a series:** turn it on in Settings, Library (it is off until you do). A series page then lists the books you do not have yet, in order, with a link that searches for each one in Audible. Once you have started a series, a "Next in series" card at the top shows the book to get next. It exists because owning two books of five and hunting for the rest by hand is tedious. Your Audiobookshelf server looks the series up, so only the series name and author leave the app, to your own server. Pick your country's Audible store in the same place (it starts from your phone's region). A boxed set such as "Books 1-3" counts as each book it holds.

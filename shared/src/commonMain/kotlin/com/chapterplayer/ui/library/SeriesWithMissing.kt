@@ -94,7 +94,7 @@ private fun NextCard(slot: SeriesSlot, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Placeholder()
+        MissingCover()
         Column(Modifier.weight(1f)) {
             Text("Next in series", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
             Text(slot.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -144,7 +144,7 @@ private fun MissingRow(slot: SeriesSlot, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Placeholder()
+        MissingCover()
         Column(Modifier.weight(1f)) {
             Text(slot.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
@@ -159,8 +159,8 @@ private fun MissingRow(slot: SeriesSlot, onClick: () -> Unit) {
 
 /** A dashed square with a plus: the cover of a book the person does not have. */
 @Composable
-private fun Placeholder() {
-    Box(Modifier.size(56.dp).dashedBorder(TextSecondary, radius = 8), contentAlignment = Alignment.Center) {
+internal fun MissingCover(modifier: Modifier = Modifier.size(56.dp)) {
+    Box(modifier.dashedBorder(TextSecondary, radius = 8), contentAlignment = Alignment.Center) {
         Text("+", style = MaterialTheme.typography.titleLarge, color = TextSecondary)
     }
 }

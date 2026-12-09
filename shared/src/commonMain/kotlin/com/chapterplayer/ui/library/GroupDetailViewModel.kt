@@ -12,7 +12,6 @@ import com.chapterplayer.data.repository.BookRepository
 import com.chapterplayer.data.series.NoSeriesCatalog
 import com.chapterplayer.data.series.SeriesCatalogLookup
 import com.chapterplayer.data.series.SeriesCatalogRepository
-import com.chapterplayer.data.series.seriesCatalogKey
 import com.chapterplayer.data.settings.AppSettings
 import com.chapterplayer.data.settings.LibraryLayout
 import com.chapterplayer.domain.browse.AudibleStore
@@ -23,6 +22,7 @@ import com.chapterplayer.domain.browse.BrowseQueryStore
 import com.chapterplayer.domain.browse.DownloadFilter
 import com.chapterplayer.domain.browse.ProgressFilter
 import com.chapterplayer.domain.browse.SeriesView
+import com.chapterplayer.domain.browse.seriesCatalogKey
 import com.chapterplayer.domain.browse.seriesView
 import com.chapterplayer.domain.browse.seriesServerId
 import com.chapterplayer.domain.browse.applyQuery

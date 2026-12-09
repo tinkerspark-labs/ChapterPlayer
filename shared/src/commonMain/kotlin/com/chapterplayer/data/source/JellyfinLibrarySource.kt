@@ -9,6 +9,8 @@ import com.chapterplayer.data.playback.PlaybackSession
 import com.chapterplayer.data.playback.PlaybackStartException
 import com.chapterplayer.data.playback.PlaybackTrack
 import com.chapterplayer.data.playback.UNSUPPORTED_AUDIO_TEXT
+import com.chapterplayer.domain.browse.ParsedSeries
+import com.chapterplayer.domain.browse.jellyfinSeries
 import com.chapterplayer.domain.jellyfin.JELLYFIN_LENGTH_UNKNOWN_TEXT
 import com.chapterplayer.domain.jellyfin.JELLYFIN_NO_AUDIO_TEXT
 import com.chapterplayer.domain.jellyfin.jellyfinContainerSupported
@@ -427,7 +429,8 @@ class JellyfinLibrarySource(
             description = item.overview?.takeIf { it.isNotBlank() },
             genres = item.genres.filter { it.isNotBlank() },
             publishedYear = item.productionYear?.toString(),
-            series = item.seriesName?.takeIf { it.isNotBlank() }?.let { listOf(SeriesRef(it, null)) }.orEmpty(),
+            series = (jellyfinSeries(item.tags) ?: item.seriesName?.takeIf { it.isNotBlank() }?.let { ParsedSeries(it, null) })
+                ?.let { listOf(SeriesRef(it.name, it.sequence)) }.orEmpty(),
             durationMs = durationMs.takeIf { it > 0L },
         )
     }

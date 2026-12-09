@@ -2,8 +2,10 @@ package com.chapterplayer.domain.browse
 
 data class ParsedSeries(val name: String, val sequence: String?)
 
-private val sequenceAtEnd = Regex("^(.*?)\\s*#\\s*([0-9]+(?:\\.[0-9]+)?)\\s*$")
-private val sequenceThenComma = Regex("#\\s*[0-9]+(?:\\.[0-9]+)?\\s*,\\s")
+private const val NUMBER = "[0-9]+(?:\\.[0-9]+)?"
+private const val RANGE_TAIL = "(?:\\s*(?:-|–|—|to|through)\\s*[0-9]+)?" // a boxed set: "#1-3"
+private val sequenceAtEnd = Regex("^(.*?)\\s*#\\s*($NUMBER$RANGE_TAIL)\\s*$")
+private val sequenceThenComma = Regex("#\\s*$NUMBER$RANGE_TAIL\\s*,\\s")
 
 /**
  * Parses Audiobookshelf's `seriesName`, e.g. "Saga #3". Audiobookshelf joins every series of a book

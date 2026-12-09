@@ -77,4 +77,12 @@ class SeriesNameTest {
         assertNull(parseSeriesName(""))
         assertNull(parseSeriesName("   "))
     }
+
+    @Test
+    fun `a range of numbers names a boxed set and is cut from the name`() {
+        assertEquals(ParsedSeries("Saga", "1-3"), parseSeriesName("Saga #1-3"))
+        assertEquals(ParsedSeries("Saga", "1 to 3"), parseSeriesName("Saga #1 to 3"))
+        assertEquals(ParsedSeries("Saga", "1–3"), parseSeriesName("Saga #1–3"))
+        assertEquals(ParsedSeries("Saga A", "1-3"), parseSeriesName("Saga A #1-3, Saga B #2"))
+    }
 }

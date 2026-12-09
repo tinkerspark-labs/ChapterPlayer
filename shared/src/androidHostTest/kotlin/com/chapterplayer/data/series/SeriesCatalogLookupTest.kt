@@ -37,12 +37,14 @@ class SeriesCatalogLookupTest {
         override suspend fun <T> authorized(server: ServerConfig, call: suspend (bearerToken: String) -> T): T = call("Bearer t")
     }
 
+    private var fallbacks = emptyList<SeriesSource>()
+
     private fun lookup() = SeriesCatalogLookup(
         FakeServerList(listOf(abs, plex)), authorizer,
         AbsApiService(HttpClient(MockEngine { r -> requests += r; respond(answer(r), status, headersOf(HttpHeaders.ContentType, "application/json")) }) {
             installApiDefaults(isDebuggable = false)
         }),
-        store, settings, nowMs = { now },
+        store, settings, fallbacks, nowMs = { now },
     )
 
     private suspend fun saved() = store.lists.first()["s1|saga"]
@@ -125,8 +127,59 @@ class SeriesCatalogLookupTest {
     }
 
     @Test
-    fun `a server that is not Audiobookshelf is never asked`() = runTest {
+    fun `a server that is not Audiobookshelf never gets the search`() = runTest {
         lookup().refreshIfStale("s2", "saga", "Saga", null)
         assertTrue(requests.isEmpty())
+    }
+
+    private val extra = listOf(KnownBook(1.0, "Public one"))
+    private val asked = mutableListOf<String>()
+    private fun source(result: () -> List<KnownBook>) = SeriesSource { n, _ -> asked += n; result() }
+
+    @Test
+    fun `when the server finds books the fallback is never asked`() = runTest {
+        fallbacks = listOf(source { extra })
+        lookup().refreshIfStale("s1", "saga", "Saga", null)
+        assertTrue(asked.isEmpty())
+        assertEquals(2, saved()?.books?.size)
+    }
+
+    @Test
+    fun `when the server finds nothing the fallback list is saved`() = runTest {
+        answer = { "[]" }
+        fallbacks = listOf(source { extra })
+        lookup().refreshIfStale("s1", "saga", "Saga #2", "Author")
+        assertEquals(listOf("Saga"), asked)
+        assertEquals(extra, saved()?.books)
+    }
+
+    @Test
+    fun `when the server fails the fallback still runs`() = runTest {
+        status = HttpStatusCode.InternalServerError
+        fallbacks = listOf(source { extra })
+        lookup().refreshIfStale("s1", "saga", "Saga", null)
+        assertEquals(extra, saved()?.books)
+    }
+
+    @Test
+    fun `a server that is not Audiobookshelf uses the fallback`() = runTest {
+        fallbacks = listOf(source { extra })
+        lookup().refreshIfStale("s2", "saga", "Saga", null)
+        assertTrue(requests.isEmpty())
+        assertEquals(extra, store.lists.first()["s2|saga"]?.books)
+    }
+
+    @Test
+    fun `when every step fails the old list stays and the retry is in a day`() = runTest {
+        fallbacks = listOf(source { error("down") })
+        val l = lookup()
+        l.refreshIfStale("s1", "saga", "Saga", null)
+        now += 8 * 24 * 3600_000L
+        status = HttpStatusCode.InternalServerError
+        l.refreshIfStale("s1", "saga", "Saga", null)
+        assertEquals(2, saved()?.books?.size)
+        now += 24 * 3600_000L
+        l.refreshIfStale("s1", "saga", "Saga", null)
+        assertEquals(2, asked.size)
     }
 }

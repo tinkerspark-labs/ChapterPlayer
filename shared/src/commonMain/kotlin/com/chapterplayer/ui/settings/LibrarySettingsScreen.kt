@@ -17,7 +17,9 @@ import org.koin.compose.koinInject
 internal const val MISSING_BOOKS_DESCRIPTION =
     "On a series page, shows the books of the series you do not have yet, with a link to search for them in Audible. " +
         "Your Audiobookshelf server looks the series up with its own metadata provider, so the series name and author " +
-        "go to your server and from there to that provider. Nothing else is sent. Turning this off deletes the saved lists."
+        "go to your server and from there to that provider. If that finds nothing, or there is no Audiobookshelf server, " +
+        "the series name alone goes to Audible's public catalogue, with no sign-in. Nothing else is sent. " +
+        "Turning this off deletes the saved lists."
 
 /** Settings, Library: the missing-books switch (off by default). */
 @Composable

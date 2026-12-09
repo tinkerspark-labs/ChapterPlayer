@@ -189,7 +189,7 @@ internal fun HomeBody(
     /** The first-run guide's widget step: Android only. */
     showWidgetStep: Boolean = true,
 ) {
-    val nothingToShow = state.resume == null && state.continueSeries.isEmpty() &&
+    val nothingToShow = state.resume == null && state.continueSeries.isEmpty() && state.nextToGet.isEmpty() &&
         state.inProgress.isEmpty() && state.recentlyAdded.isEmpty() && state.favourites.isEmpty() && state.upNext.isEmpty()
     when {
         state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -302,6 +302,11 @@ private fun HomeShelves(state: HomeUiState, onBookClick: (String) -> Unit, onRes
                     }
                 }
             }
+            Spacer(Modifier.height(24.dp))
+        }
+
+        if (state.nextToGet.isNotEmpty()) {
+            NextToGetShelf(state.nextToGet, state.audibleStore)
             Spacer(Modifier.height(24.dp))
         }
 
