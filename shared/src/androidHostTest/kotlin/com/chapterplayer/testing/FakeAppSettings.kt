@@ -45,7 +45,16 @@ class FakeAppSettings(
     val audibleStoreFlow = kotlinx.coroutines.flow.MutableStateFlow(com.chapterplayer.domain.browse.AudibleStore.US)
     override val audibleStore: Flow<com.chapterplayer.domain.browse.AudibleStore> = audibleStoreFlow
     override suspend fun setAudibleStore(store: com.chapterplayer.domain.browse.AudibleStore) { audibleStoreFlow.value = store }
-    val recapDismissedYearFlow = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val updateCheckEnabledFlow = kotlinx.coroutines.flow.MutableStateFlow(true)
+    override val updateCheckEnabled: Flow<Boolean> = updateCheckEnabledFlow
+    override suspend fun setUpdateCheckEnabled(enabled: Boolean) { updateCheckEnabledFlow.value = enabled }
+    val lastUpdateCheckMsFlow = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    override val lastUpdateCheckMs: Flow<Long> = lastUpdateCheckMsFlow
+    override suspend fun setLastUpdateCheckMs(ms: Long) { lastUpdateCheckMsFlow.value = ms }
+    val dismissedUpdateFlow = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    override val dismissedUpdate: Flow<String?> = dismissedUpdateFlow
+    override suspend fun setDismissedUpdate(version: String) { dismissedUpdateFlow.value = version }
+    val recapDismissedYearFlow =kotlinx.coroutines.flow.MutableStateFlow(0)
     override val recapDismissedYear: Flow<Int> = recapDismissedYearFlow
     override suspend fun setRecapDismissedYear(year: Int) { recapDismissedYearFlow.value = year }
     val missingBooksLookupFlow = kotlinx.coroutines.flow.MutableStateFlow(false)

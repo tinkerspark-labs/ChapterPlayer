@@ -71,6 +71,18 @@ interface AppSettings {
     val recapDismissedYear: Flow<Int>
     suspend fun setRecapDismissedYear(year: Int)
 
+    /** Look for a newer release when the app opens, at most once a day; on by default, the person can turn it off. */
+    val updateCheckEnabled: Flow<Boolean>
+    suspend fun setUpdateCheckEnabled(enabled: Boolean)
+
+    /** When the last successful update check ran (epoch milliseconds; 0 = never). */
+    val lastUpdateCheckMs: Flow<Long>
+    suspend fun setLastUpdateCheckMs(ms: Long)
+
+    /** The release version whose "update available" dialog the person closed with Later; null until then. */
+    val dismissedUpdate: Flow<String?>
+    suspend fun setDismissedUpdate(version: String)
+
     /** Look for the missing books of a series (see `SeriesCatalogLookup`); off until the person turns it on. */
     val missingBooksLookup: Flow<Boolean>
     suspend fun setMissingBooksLookup(enabled: Boolean)
@@ -189,6 +201,9 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
         val missingBooksLookup = booleanPreferencesKey("missing_books_lookup")
         val audibleStore = stringPreferencesKey("audible_store")
         val recapDismissedYear = intPreferencesKey("recap_dismissed_year")
+        val updateCheck = booleanPreferencesKey("update_check_enabled")
+        val lastUpdateCheck = longPreferencesKey("last_update_check_ms")
+        val dismissedUpdate = stringPreferencesKey("dismissed_update")
         val playbackSpeed = floatPreferencesKey("playback_speed")
         val downloadWifiOnly = booleanPreferencesKey("download_wifi_only")
         val downloadLimit = longPreferencesKey("download_storage_limit_bytes")
@@ -249,6 +264,10 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
 
     override val recapDismissedYear: Flow<Int> = prefs.map { it[Keys.recapDismissedYear] ?: 0 }
 
+    override val updateCheckEnabled: Flow<Boolean> = prefs.map { it[Keys.updateCheck] ?: true }
+    override val lastUpdateCheckMs: Flow<Long> = prefs.map { it[Keys.lastUpdateCheck] ?: 0L }
+    override val dismissedUpdate: Flow<String?> = prefs.map { it[Keys.dismissedUpdate] }
+
     override val missingBooksLookup: Flow<Boolean> = prefs.map { it[Keys.missingBooksLookup] ?: false }
 
     override val downloadWifiOnly: Flow<Boolean> = prefs.map { it[Keys.downloadWifiOnly] ?: true }
@@ -282,6 +301,9 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
     override suspend fun setLastSeenVersion(version: String) { store.edit { it[Keys.lastSeenVersion] = version } }
     override suspend fun setDownloadedOnly(enabled: Boolean) { store.edit { it[Keys.downloadedOnly] = enabled } }
     override suspend fun setRecapDismissedYear(year: Int) { this.store.edit { it[Keys.recapDismissedYear] = year } }
+    override suspend fun setUpdateCheckEnabled(enabled: Boolean) { store.edit { it[Keys.updateCheck] = enabled } }
+    override suspend fun setLastUpdateCheckMs(ms: Long) { store.edit { it[Keys.lastUpdateCheck] = ms } }
+    override suspend fun setDismissedUpdate(version: String) { store.edit { it[Keys.dismissedUpdate] = version } }
     override suspend fun setAudibleStore(store: AudibleStore) { this.store.edit { it[Keys.audibleStore] = store.name } }
     override suspend fun setMissingBooksLookup(enabled: Boolean) { store.edit { it[Keys.missingBooksLookup] = enabled } }
     override suspend fun setDownloadWifiOnly(enabled: Boolean) { store.edit { it[Keys.downloadWifiOnly] = enabled } }

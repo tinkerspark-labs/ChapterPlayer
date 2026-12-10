@@ -72,6 +72,9 @@ import com.chapterplayer.data.series.DataStoreSeriesCatalog
 import com.chapterplayer.data.series.HiddenSeriesRepository
 import com.chapterplayer.data.series.NEXT_IN_SERIES_KEY
 import com.chapterplayer.data.series.AudibleCatalogSource
+import com.chapterplayer.data.update.GithubUpdateChecker
+import com.chapterplayer.data.update.UpdateChecker
+import com.chapterplayer.data.update.UpdateController
 import com.chapterplayer.data.series.SeriesCatalogLookup
 import com.chapterplayer.data.series.SeriesCatalogRepository
 import com.chapterplayer.data.playback.BackgroundWork
@@ -271,6 +274,9 @@ val commonServerModule = module {
         val settings = get<AppSettings>()
         SeriesCatalogLookup(get(), get(), get(), get(), settings, listOf(AudibleCatalogSource(get()) { settings.audibleStore.first() }))
     }
+    // The update check: one anonymous read of the public repository's latest release (see UpdateController).
+    single<UpdateChecker> { GithubUpdateChecker(get()) }
+    single { UpdateController(get(), get(), get()) }
     // Lives as long as the app: syncs servers whichever screen is open.
     single<CoroutineScope>(AppScopeQualifier) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     // Where the browse view models do their list work; tests pass their own.

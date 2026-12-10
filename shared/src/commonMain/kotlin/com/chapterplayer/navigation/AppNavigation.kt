@@ -80,6 +80,7 @@ import com.chapterplayer.ui.settings.AboutSettingsScreen
 import com.chapterplayer.ui.settings.LibrarySettingsScreen
 import com.chapterplayer.ui.settings.BatteryPrompt
 import com.chapterplayer.ui.settings.VersionHistoryScreen
+import com.chapterplayer.ui.settings.UpdatePrompt
 import com.chapterplayer.ui.settings.WhatsNewPrompt
 import com.chapterplayer.ui.settings.AppearanceSettingsScreen
 import com.chapterplayer.ui.settings.CarSettingsScreen
@@ -184,6 +185,7 @@ fun AppNavigation() {
     ) {
         BatteryPrompt(isPlaying = playerState.isPlaying)
         WhatsNewPrompt()
+        UpdatePrompt()
         Scaffold(
             bottomBar = {
                 Column {

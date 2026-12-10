@@ -2,6 +2,10 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.15 (10 December 2026)
+**New**
+- **Update check:** Settings, About has a "Check for updates" button, and the app also checks by itself when it opens, at most once a day (switch it off under "Check once a day"). When a newer version exists, a message shows what is new with a Download button that opens the file in your browser; tap it there to install over the current one. It reads the public ChapterPlayer releases page and sends nothing about you or your phone. Choosing Later keeps the daily check quiet about that version.
+
 ## 0.5.14 (10 December 2026)
 **New**
 - **Your yearly recap:** swipeable cards of your year in listening: hours, the books you finished on a shelf, your most listened book, your longest run and series finished. Share any card as a picture, or hide titles and covers first. It shows on Home from 1 December and stays under Statistics; a year with under an hour has none.

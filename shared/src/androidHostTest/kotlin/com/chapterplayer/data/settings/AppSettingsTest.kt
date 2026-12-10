@@ -33,6 +33,22 @@ class AppSettingsTest {
     }
 
     @Test
+    fun `update check settings default on and survive a restart`() = runTest {
+        val store = InMemoryPreferencesDataStore()
+        val first = DataStoreAppSettings(store)
+        assertEquals(true, first.updateCheckEnabled.first())
+        assertEquals(0L, first.lastUpdateCheckMs.first())
+        assertEquals(null, first.dismissedUpdate.first())
+        first.setUpdateCheckEnabled(false)
+        first.setLastUpdateCheckMs(123L)
+        first.setDismissedUpdate("0.5.15")
+        val second = DataStoreAppSettings(store)
+        assertEquals(false, second.updateCheckEnabled.first())
+        assertEquals(123L, second.lastUpdateCheckMs.first())
+        assertEquals("0.5.15", second.dismissedUpdate.first())
+    }
+
+    @Test
     fun `a new install uses follow system, large covers and resume on car connect`() = runTest {
         val settings = DataStoreAppSettings(InMemoryPreferencesDataStore())
 
