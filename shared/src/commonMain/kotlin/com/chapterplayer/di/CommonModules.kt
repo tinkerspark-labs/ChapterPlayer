@@ -34,6 +34,7 @@ import com.chapterplayer.data.stats.ListeningStatsImporter
 import com.chapterplayer.data.stats.RoomListeningLog
 import com.chapterplayer.domain.browse.BrowseQueryStore
 import com.chapterplayer.domain.playback.OpenPlayerRequest
+import com.chapterplayer.ui.details.BookActionsViewModel
 import com.chapterplayer.ui.details.BookDetailsViewModel
 import com.chapterplayer.ui.details.CopyDescriptions
 import com.chapterplayer.ui.downloads.DownloadsViewModel
@@ -430,13 +431,17 @@ val commonViewModelModule = module {
             params.get<LibraryView>(), params.get<String>(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), favourites = get(), library = get(), catalog = get(), lookup = get(),
         )
     }
-    // Built with parametersOf(bookId) by the book details screen, and parametersOf(bookId, true) by the book long-press menu.
+    // Built with parametersOf(bookId) by the book details screen.
     viewModel { params -> BookDetailsViewModel(
             params.get<String>(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), get(), get(), get(),
             merging = get(), merges = get(), servers = get(), features = get(), favourites = get(), upNext = get(),
-            quickActions = params.getOrNull<Boolean>() ?: false,
             copyDescriptions = get(),
             library = get(),
+        ) }
+    // Built with parametersOf(bookId) by the book long-press menu.
+    viewModel { params -> BookActionsViewModel(
+            params.get<String>(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), get(), get(), get(),
+            merging = get(), servers = get(), features = get(), favourites = get(), upNext = get(), library = get(),
         ) }
     // The other copies' descriptions a book details page asked for, kept for the app session.
     single { CopyDescriptions() }

@@ -2,6 +2,13 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.16 (13 December 2026)
+**Fixed**
+- **Starting a book played the wrong one:** after the app had been idle for a while, or had just been opened, choosing a book could play the last book you listened to instead. The book you choose now plays.
+
+**Under the hood**
+- Large parts of the app were split into smaller pieces. Nothing should look or work differently; tell us if something does.
+
 ## 0.5.15 (10 December 2026)
 **New**
 - **Update check:** Settings, About has a "Check for updates" button, and the app also checks by itself when it opens, at most once a day (switch it off under "Check once a day"). When a newer version exists, a message shows what is new with a Download button that opens the file in your browser; tap it there to install over the current one. It reads the public ChapterPlayer releases page and sends nothing about you or your phone. Choosing Later keeps the daily check quiet about that version.

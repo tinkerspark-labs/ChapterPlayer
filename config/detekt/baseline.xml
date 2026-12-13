@@ -24,7 +24,7 @@
     <ID>EmptyElseBlock:PendingProgressFlusherTest.kt:PendingProgressFlusherTest$if (it == "a") gate.await()</ID>
     <ID>EmptyElseBlock:ServerRepositoryTest.kt:ServerRepositoryTest.FakeDao$if (failInsert) error("disk full")</ID>
     <ID>FunctionNaming:MainViewController.kt:fun MainViewController</ID>
-    <ID>LoopWithTooManyJumpStatements:BookRepositoryImpl.kt:BookRepositoryImpl$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ProgressSaver.kt:ProgressSaver$for</ID>
     <ID>LoopWithTooManyJumpStatements:BulkActions.kt:for</ID>
     <ID>LoopWithTooManyJumpStatements:ContinueSeries.kt:for</ID>
     <ID>LoopWithTooManyJumpStatements:CoverBytesLoader.kt:CoverBytesLoader$while</ID>
@@ -45,7 +45,7 @@
     <ID>NewLineAtEndOfFile:BookPress.kt:com.chapterplayer.ui.components.BookPress.kt</ID>
     <ID>NewLineAtEndOfFile:CoverOverlays.kt:com.chapterplayer.ui.components.CoverOverlays.kt</ID>
     <ID>NewLineAtEndOfFile:StatsText.kt:com.chapterplayer.domain.stats.StatsText.kt</ID>
-    <ID>ThrowingExceptionsWithoutMessageOrCause:BookDetailsViewModel.kt:BookDetailsViewModel$IllegalStateException()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:ListHandlers.kt:ListHandlers$IllegalStateException()</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:BookQuickActionsTest.kt:BookQuickActionsTest$IllegalStateException()</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:BookSelectionViewModel.kt:BookSelectionViewModel$IllegalStateException()</ID>
     <ID>ThrowingExceptionsWithoutMessageOrCause:PlayerMenuViewModel.kt:PlayerMenuViewModel$IllegalStateException()</ID>

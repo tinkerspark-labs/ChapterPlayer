@@ -79,9 +79,8 @@ fun rememberBookActions(): BookActionsState = remember { BookActionsState() }
 
 /**
  * The book long-press menu of a screen: the actions sheet, then the "Play from" / "Download from" sheet or the "Remove
- * download?" question an action can lead to, and the results in [snackbar]. It runs on a [BookDetailsViewModel] built
- * for the menu (`quickActions`: nothing is fetched on open), one per book, held by the screen, so it follows exactly
- * the details page's rules.
+ * download?" question an action can lead to, and the results in [snackbar]. It runs on a [BookActionsViewModel], one
+ * per book, held by the screen, which follows exactly the details page's rules.
  */
 @Composable
 fun BookActionsHost(
@@ -104,7 +103,7 @@ fun BookActionsHost(
         for (text in results.results) snackbar.showSnackbar(text)
     }
     val bookId = actions.bookId ?: return
-    val viewModel = koinViewModel<BookDetailsViewModel>(key = "book-actions-$bookId", parameters = { parametersOf(bookId, true) })
+    val viewModel = koinViewModel<BookActionsViewModel>(key = "book-actions-$bookId", parameters = { parametersOf(bookId) })
     SideEffect { results.follow(viewModel, viewModel.message, viewModel::onMessageShown) }
     if (actions.mode == BookActionsMode.CLOSED) return
 
@@ -190,7 +189,7 @@ private const val BOOK_GONE_TEXT = "This book is no longer in your library"
 /** Runs a row's action and says what shows next. */
 private fun afterAction(
     item: BookActionItem,
-    viewModel: BookDetailsViewModel,
+    viewModel: BookActionsViewModel,
     bookId: String,
     onOpenBook: (String) -> Unit,
     onOpenGroup: (LibraryView, String) -> Unit,

@@ -193,7 +193,7 @@ class AndroidPlaybackController(
                 sleep.reset()
                 _sleepTimer.value = SleepTimer.Off
                 clearSleepEnded()
-                player.pause() // the old book stops (and is saved) before the new one is swapped in
+                player.pauseIfLoaded() // the old book stops (and is saved) before the new one is swapped in
                 player.setMediaItems(specs.map { toMediaItem(it, artwork) }, target?.trackIndex ?: 0, target?.offsetMs ?: 0L)
                 player.prepare()
                 // Only now does the controller name the new book, so no state mixes the two.
@@ -309,7 +309,7 @@ class AndroidPlaybackController(
         player.play()
     }
 
-    override fun pause() = withPlayer { it.pause() }
+    override fun pause() = withPlayer { it.pauseIfLoaded() }
 
     override fun seekTo(positionMs: Long) = withPlayer { seekToBook(it, positionMs) }
 
@@ -571,7 +571,7 @@ class AndroidPlaybackController(
         _sleepTimer.value = SleepTimer.Off
         clearSleepEnded()
         controller?.takeIf { it.isConnected }?.let {
-            it.pause()
+            it.pauseIfLoaded()
             it.clearMediaItems()
         }
         _state.value = PlaybackState()

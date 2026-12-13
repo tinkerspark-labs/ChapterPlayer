@@ -45,3 +45,6 @@ metadata-sync-*.json
 # The identity file of tools/public-export lives in the home folder; this keeps a copy made here out of git.
 .chapterplayer-public*.json
 chapterplayer-public*.json
+
+# Local, never committed: the export copy that is pushed to the public mirror, and old backups
+_local/

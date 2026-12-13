@@ -22,6 +22,7 @@ import com.chapterplayer.testing.FakePlaybackController
 import com.chapterplayer.testing.testBook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -37,7 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Play next and Add to Up next, from the long-press menu and the details page (the same view model). */
+/** Play next and Add to Up next, from the long-press menu and the details page. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BookUpNextActionsTest {
 
@@ -47,7 +48,7 @@ class BookUpNextActionsTest {
     private fun abs(id: String) = testBook(id, title = "Same Book", author = "Same Author").copy(serverId = "abs1", durationMs = 3_600_000L)
     private fun plex(id: String) = abs(id).copy(serverId = "plex1", source = ServerSource.PLEX)
 
-    private class Setup(books: List<AudioBook>, id: String, quick: Boolean = true, queue: UpNextRepository = InMemoryUpNext()) {
+    private class Setup(books: List<AudioBook>, id: String, queue: UpNextRepository = InMemoryUpNext()) {
         val repo = object : FakeBookRepository(books) {
             override suspend fun loadDetails(bookId: String): Result<BookDetails?> = Result.success(null)
         }
@@ -55,7 +56,7 @@ class BookUpNextActionsTest {
         val settings = FakeAppSettings()
         val connectivity = FakeConnectivity()
         val upNext = queue
-        val vm = BookDetailsViewModel(
+        val vm = BookActionsViewModel(
             id, repo, FakeDownloadStates(), controller,
             PlaybackStarter(controller, repo, settings, connectivity, FakeLocalBookFiles()), connectivity, settings, Dispatchers.Main,
             FakeDownloadOverview(), FakeDownloadController(), FakeNotificationPermission(),
@@ -63,13 +64,24 @@ class BookUpNextActionsTest {
                 override val context = MutableStateFlow(MergeContext(MergeOverrides(), SourceChoice.Ask, SourceChoice.Ask, setOf("abs1", "plex1"), true))
             },
             upNext = queue,
-            quickActions = quick,
         )
+        /** The details page on the same fakes. */
+        val page by lazy { BookDetailsViewModel(
+            id, repo, FakeDownloadStates(), controller,
+            PlaybackStarter(controller, repo, settings, connectivity, FakeLocalBookFiles()), connectivity, settings, Dispatchers.Main,
+            FakeDownloadOverview(), FakeDownloadController(), FakeNotificationPermission(),
+            merging = object : com.chapterplayer.data.merge.SourceMerging {
+                override val context = MutableStateFlow(MergeContext(MergeOverrides(), SourceChoice.Ask, SourceChoice.Ask, setOf("abs1", "plex1"), true))
+            },
+            upNext = queue,
+        ) }
     }
 
-    private fun TestScope.collect(s: Setup): () -> BookDetailsUiState {
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { s.vm.uiState.collect {} }
-        return { s.vm.uiState.value }
+    private fun TestScope.collect(s: Setup) = collect(s.vm.uiState)
+
+    private fun TestScope.collect(flow: StateFlow<BookDetailsUiState>): () -> BookDetailsUiState {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect {} }
+        return { flow.value }
     }
 
     private val Setup.ids get() = (upNext as InMemoryUpNext).ids
@@ -128,10 +140,10 @@ class BookUpNextActionsTest {
 
     @Test
     fun `the details page shows up next results too`() = runTest {
-        val s = Setup(listOf(abs("a")), "a", quick = false)
-        collect(s)
-        s.vm.onUpNextClicked(front = false)
-        assertEquals("Added to Up next", s.vm.message.value)
+        val s = Setup(listOf(abs("a")), "a")
+        collect(s.page.uiState)
+        s.page.onUpNextClicked(front = false)
+        assertEquals("Added to Up next", s.page.message.value)
     }
 
     @Test

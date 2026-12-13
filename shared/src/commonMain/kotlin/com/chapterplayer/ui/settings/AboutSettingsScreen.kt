@@ -91,7 +91,7 @@ fun AboutSettingsScreen(
                 )
             }
         }
-        if (LocalPlatformFeatures.current.appUpdates) {
+        if (!debuggable && LocalPlatformFeatures.current.appUpdates) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp)

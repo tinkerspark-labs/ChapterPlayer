@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.chapterplayer.data.AppInfo
 import com.chapterplayer.data.update.UpdateController
+import com.chapterplayer.di.DebuggableQualifier
 import com.chapterplayer.domain.whatsnew.parseChangelog
 import com.chapterplayer.ui.components.LocalPlatformFeatures
 import kotlinx.coroutines.CancellationException
@@ -31,8 +32,13 @@ import org.koin.compose.koinInject
  * available" dialog, also when Settings, About asks. Download opens the APK link in the browser; Later remembers the version.
  */
 @Composable
-fun UpdatePrompt(controller: UpdateController = koinInject(), appInfo: AppInfo = koinInject()) {
-    if (!LocalPlatformFeatures.current.appUpdates) return
+fun UpdatePrompt(
+    controller: UpdateController = koinInject(),
+    appInfo: AppInfo = koinInject(),
+    debuggable: Boolean = koinInject(DebuggableQualifier),
+) {
+    // A debug build is installed by the developer from the source, never from the releases: no check there.
+    if (debuggable || !LocalPlatformFeatures.current.appUpdates) return
     LaunchedEffect(Unit) {
         try {
             controller.checkIfDue()

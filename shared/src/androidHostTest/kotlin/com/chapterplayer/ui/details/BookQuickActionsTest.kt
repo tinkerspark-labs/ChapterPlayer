@@ -27,6 +27,7 @@ import com.chapterplayer.testing.downloadRow
 import com.chapterplayer.testing.testBook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -42,7 +43,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The book long-press menu runs on the details view model with `quickActions`: favourites, marks, the reported results. */
+/** The book long-press menu runs on its own view model: favourites, marks, the reported results. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BookQuickActionsTest {
 
@@ -52,7 +53,7 @@ class BookQuickActionsTest {
     private fun abs(id: String) = testBook(id, title = "Same Book", author = "Same Author").copy(serverId = "abs1", durationMs = 3_600_000L)
     private fun plex(id: String) = abs(id).copy(serverId = "plex1", source = ServerSource.PLEX)
 
-    private class Setup(books: List<AudioBook>, id: String, quick: Boolean = true, favourites: Set<String> = emptySet(),
+    private class Setup(books: List<AudioBook>, id: String, favourites: Set<String> = emptySet(),
                         rows: List<com.chapterplayer.data.downloads.DownloadRow> = emptyList()) {
         var detailsLoads = 0
         val repo = object : FakeBookRepository(books) {
@@ -69,7 +70,7 @@ class BookQuickActionsTest {
         val context = kotlinx.coroutines.flow.MutableStateFlow(
             MergeContext(MergeOverrides(), SourceChoice.Ask, SourceChoice.Ask, setOf("abs1", "plex1"), true)
         )
-        val vm = BookDetailsViewModel(
+        val vm = BookActionsViewModel(
             id, repo, FakeDownloadStates(), controller,
             PlaybackStarter(controller, repo, settings, connectivity, FakeLocalBookFiles()), connectivity, settings, Dispatchers.Main,
             FakeDownloadOverview(rows), downloads, FakeNotificationPermission(),
@@ -81,23 +82,38 @@ class BookQuickActionsTest {
                 ServerConfig("plex1", ServerSource.PLEX, "Home Plex", "http://p", "t"),
             )),
             favourites = favs,
-            quickActions = quick,
         )
+        /** The details page on the same fakes. */
+        val page by lazy { BookDetailsViewModel(
+            id, repo, FakeDownloadStates(), controller,
+            PlaybackStarter(controller, repo, settings, connectivity, FakeLocalBookFiles()), connectivity, settings, Dispatchers.Main,
+            FakeDownloadOverview(rows), downloads, FakeNotificationPermission(),
+            merging = object : com.chapterplayer.data.merge.SourceMerging {
+                override val context = this@Setup.context
+            },
+            servers = FakeServerList(listOf(
+                ServerConfig("abs1", ServerSource.ABS, "Home ABS", "http://a", "t"),
+                ServerConfig("plex1", ServerSource.PLEX, "Home Plex", "http://p", "t"),
+            )),
+            favourites = favs,
+        ) }
     }
 
-    private fun TestScope.collect(s: Setup): () -> BookDetailsUiState {
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { s.vm.uiState.collect {} }
-        return { s.vm.uiState.value }
+    private fun TestScope.collect(s: Setup) = collect(s.vm.uiState)
+
+    private fun TestScope.collect(flow: StateFlow<BookDetailsUiState>): () -> BookDetailsUiState {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect {} }
+        return { flow.value }
     }
 
     @Test
     fun `the menu fetches nothing from the server on open and the page does`() = runTest {
         val quick = Setup(listOf(abs("a")), "a")
-        collect(quick)
+        collect(quick.vm.uiState)
         assertEquals(0, quick.detailsLoads)
-        val page = Setup(listOf(abs("a")), "a", quick = false)
-        collect(page)
-        assertEquals(1, page.detailsLoads)
+        val other = Setup(listOf(abs("a")), "a")
+        collect(other.page.uiState)
+        assertEquals(1, other.detailsLoads)
     }
 
     @Test
@@ -117,11 +133,11 @@ class BookQuickActionsTest {
 
     @Test
     fun `the page's heart changes the favourite without a message`() = runTest {
-        val s = Setup(listOf(abs("a")), "a", quick = false)
-        val state = collect(s)
-        s.vm.onFavouriteClicked()
+        val s = Setup(listOf(abs("a")), "a")
+        val state = collect(s.page.uiState)
+        s.page.onFavouriteClicked()
         assertTrue(state().favourite)
-        assertNull(s.vm.message.value)
+        assertNull(s.page.message.value)
     }
 
     @Test

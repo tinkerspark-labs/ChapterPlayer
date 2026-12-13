@@ -17,7 +17,7 @@ Keep it current when this area changes.
 - Book details has a heart under the download control.
 - The book long-press menu:
   - `Modifier.bookPress` (`ui/components/BookPress.kt`: `combinedClickable`, haptics through `LocalHaptics.longPress`, a "More options" custom accessibility action) on tiles and rows of Library, Home (Resume card and every shelf), Search and group pages opens `BookActionsHost` / `BookActionsSheet` (`ui/details`),
-  - which runs on a `BookDetailsViewModel` built with `parametersOf(bookId, true)` (`quickActions`: no details fetch, results through `message` for the screen's snackbar; one per long-pressed book in the screen's store),
+  - which runs on a `BookActionsViewModel` built with `parametersOf(bookId)` (shares `BookControls` with the details page: no details fetch, results through `message` for the screen's snackbar; one per long-pressed book in the screen's store),
   - so Play, the download actions, the source sheets and offline/platform rules are the details page's own;
   - the rows are pure (`bookActionItems`);
   - Mark as finished uses `BookRepository.markFinished` on the entry's copy played last and the shared `markResultText`.
@@ -95,7 +95,7 @@ Keep it current when this area changes.
   - `SelectionTopBar` shows "N selected", Close, Select all and the actions.
 - Bulk rules are pure in `domain/browse/BulkActions.kt`:
   - each book goes through its own menu's calls:
-    - `markTarget` = the copy played last, also used by `BookDetailsViewModel`;
+    - `markTarget` = the copy played last, also used by `ListHandlers` (the details page and the long-press menu);
     - a mark skips books already in that state, so Not finished never resets a book in progress;
     - favourites Add unless every selected book is one;
     - Up next through `editUpNext` in the order shown;
