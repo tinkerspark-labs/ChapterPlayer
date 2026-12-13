@@ -21,6 +21,8 @@ data class PlatformFeatures(
     val listeningOptions: Boolean = true,
     /** Checking the public releases for a newer APK (Settings, About, and the daily check); the iPhone build is not updated that way. */
     val appUpdates: Boolean = true,
+    /** The store's page for this app when a store installed it (see androidFeatures); null otherwise. */
+    val storePage: String? = null,
 ) {
     companion object {
         val Full = PlatformFeatures()

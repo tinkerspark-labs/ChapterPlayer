@@ -2,7 +2,7 @@
 # and is not committed.
 name: ChapterPlayer
 options:
-  bundleIdPrefix: com.chapterplayer
+  bundleIdPrefix: app.tinkerspark
   deploymentTarget:
     iOS: "16.0"
 targets:
@@ -46,7 +46,7 @@ targets:
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.chapterplayer.ios
+        PRODUCT_BUNDLE_IDENTIFIER: app.tinkerspark.chapterplayer
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # The app icon: one 1024 x 1024 image in ChapterPlayer/Assets.xcassets (Xcode makes the other sizes).

@@ -83,3 +83,6 @@ fun redact(text: String, keep: Collection<String> = emptyList()): String {
     kept.forEachIndexed { i, value -> out = out.replace("$KEEP_OPEN$i$KEEP_CLOSE", value) }
     return out
 }
+
+/** An app's package name as the journal writes it: with its dots [redact] reads it as a host name and removes it. */
+fun journalPackage(name: String): String = name.replace('.', '·')

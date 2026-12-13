@@ -26,7 +26,7 @@ class DemoServerSmokeTest {
 
     @Test
     fun addingTheDemoServerShowsItsBooksOnHome() {
-        // The app starts fresh (a new emulator, or `adb shell pm clear com.chapterplayer.debug` first: the test runs inside the
+        // The app starts fresh (a new emulator, or `adb shell pm clear app.tinkerspark.chapterplayer.debug` first: the test runs inside the
         // app's own process, so it cannot clear its own data). The first launch asks about notifications: decline.
         context.startActivity(
             context.packageManager.getLaunchIntentForPackage(context.packageName)!!

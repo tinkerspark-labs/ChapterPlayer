@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.chapterplayer.data.AppInfo
@@ -89,6 +90,23 @@ fun AboutSettingsScreen(
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 12.dp)
                 )
+            }
+        }
+        LocalPlatformFeatures.current.storePage?.let { page ->
+            val uri = LocalUriHandler.current
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { uri.openUri(page) }.padding(16.dp)) {
+                    Text(text = "Check for updates", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        text = "Updates come from Google Play. Opens the ChapterPlayer page there.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
         if (!debuggable && LocalPlatformFeatures.current.appUpdates) {

@@ -14,10 +14,8 @@ import com.chapterplayer.domain.playback.shouldSaveProgress
 import com.chapterplayer.domain.playback.unreachableServerIds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -65,12 +63,7 @@ class ProgressMirrorPusher(
         if (started) return
         started = true
         scope.launch {
-            val ticks: Flow<Event> = flow {
-                while (true) {
-                    delay(pollMs)
-                    emit(Event.Tick)
-                }
-            }
+            val ticks: Flow<Event> = controller.state.ticksWhilePlaying(pollMs).map { Event.Tick }
             merge(controller.state.map<PlaybackState, Event> { Event.Changed(it) }, ticks).collect { event ->
                 try {
                     when (event) {

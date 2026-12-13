@@ -1,7 +1,9 @@
 package com.chapterplayer.di
 
+import com.chapterplayer.domain.update.androidFeatures
+import android.os.Build
+import android.content.Context
 import androidx.room.Room
-import com.chapterplayer.data.PlatformFeatures
 import com.chapterplayer.data.connectivity.AndroidConnectivityMonitor
 import com.chapterplayer.data.permissions.AndroidNotificationPermission
 import com.chapterplayer.data.permissions.NotificationPermission
@@ -194,7 +196,7 @@ val deviceModule = module {
     single<PlaybackJournal> { FilePlaybackJournal(journalFile(androidContext())) }
     single<ExitReasons> { AndroidExitReasons(androidContext()) }
     // Android has every feature (iOS: browsing only for now).
-    single { PlatformFeatures.Full }
+    single { androidFeatures(installerOf(androidContext()), androidContext().packageName) }
 }
 
 val viewModelModule = module {
@@ -222,3 +224,14 @@ val widgetModule = module {
 
 /** Everything the shared module declares. The app adds what only it knows. */
 val sharedModules = listOf(databaseModule, networkModule, securityModule, sourceModule, repositoryModule, deviceModule, playbackModule, downloadModule, browseModule, viewModelModule, widgetModule)
+
+// Who installed the app: Google Play, the system installer for a downloaded APK, or nobody (adb).
+private fun installerOf(context: Context): String? = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getInstallerPackageName(context.packageName)
+    }
+}.getOrNull()
+

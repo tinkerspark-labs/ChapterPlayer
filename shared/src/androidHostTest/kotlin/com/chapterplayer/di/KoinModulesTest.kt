@@ -345,12 +345,6 @@ class KoinModulesTest {
         assertSame(PlatformFeatures.IosStreaming, koin.get<PlatformFeatures>())
     }
 
-    @Test
-    fun `Android has every feature`() {
-        val koin = koinApplication { modules(deviceModule) }.koin
-        assertSame(PlatformFeatures.Full, koin.get<PlatformFeatures>())
-    }
-
     @OptIn(KoinInternalApi::class)
     @Test
     fun `Android's modules include every common module`() {

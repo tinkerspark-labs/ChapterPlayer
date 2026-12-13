@@ -2,6 +2,21 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.17 (13 December 2026)
+**Read this before you install**
+- **This version installs as a new app, beside the old one.** The app's ID has changed, once, before it goes to the app stores.
+- **1. In the old app,** open Settings, Back up and restore, tap Share a backup, and save the text somewhere outside the app, such as a note or an email to yourself. It contains your server addresses and book titles, so keep it to yourself.
+- **2. Uninstall** the old ChapterPlayer, then **install** this one.
+- **3. Add your servers** with the same addresses, let them sync, then paste the backup under Settings, Back up and restore.
+- **Comes back:** favourites, Up next, your corrections to merged books, most settings, your place in your books (from your server) and Audiobookshelf bookmarks.
+- **Lost or to redo:** Plex and Jellyfin bookmarks, listening history kept only on the phone, downloads, sign-ins and home screen widgets.
+
+**Fixed**
+- **Less battery use:** the app no longer keeps using the processor while nothing is playing, which could make Android close it.
+
+**Under the hood**
+- The problem report now shows which app asked to play or pause, to help explain unexpected pauses.
+
 ## 0.5.16 (13 December 2026)
 **Fixed**
 - **Starting a book played the wrong one:** after the app had been idle for a while, or had just been opened, choosing a book could play the last book you listened to instead. The book you choose now plays.

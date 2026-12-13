@@ -1,5 +1,8 @@
 package com.chapterplayer.data.connectivity
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -7,19 +10,28 @@ import android.net.NetworkCapabilities
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.shareIn
 
 /**
  * Follows the default network with [ConnectivityManager.registerDefaultNetworkCallback].
  * The first value comes from the active network; a missing service or a failed query
  * leaves the flow at online instead of throwing.
  */
-class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
+class AndroidConnectivityMonitor(
+    context: Context,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+) : ConnectivityMonitor {
 
     private val manager: ConnectivityManager? =
         context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
 
-    override val isOnline: Flow<Boolean> = callbackFlow {
+    // One system listener however many screens and jobs watch: with one each, every small network change woke the app
+    // once per watcher. The last value is dropped with the last watcher, so a later one never reads an old answer.
+    private val unshared = SharingStarted.WhileSubscribed(replayExpirationMillis = 0)
+
+    override val isOnline: Flow<Boolean> = callbackFlow<Boolean> {
         trySend(initialValue())
         // The system sends onCapabilitiesChanged right after onAvailable, so only capabilities
         // (INTERNET, not validation) decide "online"; losing the network means offline.
@@ -42,10 +54,10 @@ class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
                 try { manager?.unregisterNetworkCallback(callback) } catch (_: RuntimeException) {}
             }
         }
-    }.distinctUntilChanged()
+    }.distinctUntilChanged().shareIn(scope, unshared, replay = 1)
 
     /** The default network's handle (a different value per network), null when there is none. */
-    override val currentNetwork: Flow<String?> = callbackFlow {
+    override val currentNetwork: Flow<String?> = callbackFlow<String?> {
         trySend(
             try {
                 manager?.activeNetwork?.toString()
@@ -68,7 +80,7 @@ class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
                 try { manager?.unregisterNetworkCallback(callback) } catch (_: RuntimeException) {}
             }
         }
-    }.distinctUntilChanged()
+    }.distinctUntilChanged().shareIn(scope, unshared, replay = 1)
 
     private fun initialValue(): Boolean {
         val m = manager

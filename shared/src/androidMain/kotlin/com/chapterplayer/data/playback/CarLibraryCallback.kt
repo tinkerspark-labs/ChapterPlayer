@@ -1,5 +1,8 @@
 package com.chapterplayer.data.playback
 
+import android.content.Intent
+import android.view.KeyEvent
+import androidx.core.content.IntentCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -25,6 +28,7 @@ import com.chapterplayer.data.model.AudioBook
 import com.chapterplayer.data.repository.BookRepository
 import com.chapterplayer.data.settings.AppSettings
 import com.chapterplayer.domain.covers.coverAuthority
+import com.chapterplayer.domain.diagnostics.journalPackage
 import com.chapterplayer.domain.car.parseCarNodeId
 import com.chapterplayer.domain.car.CarAccess
 import com.chapterplayer.domain.car.CarConnectionTracker
@@ -117,7 +121,7 @@ class CarLibraryCallback(
         // defaults), so a result built from it left the car without the library-root command: the car connected, never got
         // a root, and Android dropped the connection. Start from the full default sets instead.
         if (access == CarAccess.FULL) return super.onConnect(session, controller)
-        journal.add("controller connected: ${controller.packageName} verified=${controller.isPackageNameVerified} access=$access")
+        journal.add("controller connected: ${journalPackage(controller.packageName)} verified=${controller.isPackageNameVerified} access=$access")
         // Nobody but this app edits the playlist; only a car may ask for a book (which we then load).
         val playerCommands = ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
             .removeAll(Player.COMMAND_CHANGE_MEDIA_ITEMS, Player.COMMAND_SET_PLAYLIST_METADATA)
@@ -137,6 +141,11 @@ class CarLibraryCallback(
      * skip the empty press.
      */
     override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+        // Who asked: the journal's "paused" line cannot tell the person from a watch or another app.
+        if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
+            val notification = if (session.isMediaNotificationController(controller)) " (notification)" else ""
+            journal.add("play/pause asked by ${journalPackage(controller.packageName)}$notification")
+        }
         if (playerCommand != Player.COMMAND_PLAY_PAUSE || !access(controller).canStartBooks) {
             return super.onPlayerCommandRequest(session, controller, playerCommand)
         }
@@ -145,6 +154,15 @@ class CarLibraryCallback(
         journal.add("car pressed play with nothing loaded: resuming the last book")
         scope.launch { resumeEmptyPlayer() }
         return SessionResult.RESULT_INFO_SKIPPED
+    }
+
+    // Headset, watch and car buttons: the key and who sent it. Media3 then handles the press as usual (false).
+    override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+        val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+        if (key?.action == KeyEvent.ACTION_DOWN) {
+            journal.add("media button ${KeyEvent.keyCodeToString(key.keyCode)} from ${journalPackage(controllerInfo.packageName)}")
+        }
+        return false
     }
 
     private suspend fun resumeEmptyPlayer() {
@@ -205,10 +223,10 @@ class CarLibraryCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<MediaItem>> {
         if (!access(browser).canBrowse) {
-            journal.add("browse root refused: ${browser.packageName} verified=${browser.isPackageNameVerified} access=${access(browser)}")
+            journal.add("browse root refused: ${journalPackage(browser.packageName)} verified=${browser.isPackageNameVerified} access=${access(browser)}")
             return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
         }
-        journal.add("browse root served to ${browser.packageName}")
+        journal.add("browse root served to ${journalPackage(browser.packageName)}")
         return Futures.immediateFuture(LibraryResult.ofItem(carMediaSpec(carRootItem()).toMediaItem(), params))
     }
 
@@ -221,7 +239,7 @@ class CarLibraryCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
         if (!access(browser).canBrowse) {
-            journal.add("browse children refused: ${browser.packageName} verified=${browser.isPackageNameVerified} access=${access(browser)}")
+            journal.add("browse children refused: ${journalPackage(browser.packageName)} verified=${browser.isPackageNameVerified} access=${access(browser)}")
             return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
         }
         return future {
