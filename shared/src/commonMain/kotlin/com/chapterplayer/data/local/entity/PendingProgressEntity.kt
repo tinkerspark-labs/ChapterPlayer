@@ -1,5 +1,6 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -7,6 +8,7 @@ import com.chapterplayer.domain.playback.PendingProgress
 
 /** The latest position of a book that the server has not heard yet. One row per book. */
 @Entity(tableName = "pending_progress")
+@Serializable
 data class PendingProgressEntity(
     @PrimaryKey val bookId: String,
     val serverId: String,

@@ -1,5 +1,7 @@
 package com.chapterplayer.di
 
+import com.chapterplayer.data.backup.BackupLock
+import com.chapterplayer.data.backup.NoBackupLock
 import com.chapterplayer.data.AppInfo
 import com.chapterplayer.data.PathProvider
 import com.chapterplayer.data.connectivity.ConnectivityMonitor
@@ -58,6 +60,8 @@ fun platformModule(parts: PlatformParts): Module = module {
         createPreferencesDataStore { paths.preferencesFile("server_status") }
     }
     single<CredentialStore> { parts.credentials() }
+    // No file backup on iOS yet; Android's own platform module binds the real lock.
+    single<BackupLock> { NoBackupLock }
     single<PlexClientIdentifier> { parts.plexClientId() }
     single<ConnectivityMonitor> { parts.connectivity() }
     single<AppInfo> { parts.appInfo() }

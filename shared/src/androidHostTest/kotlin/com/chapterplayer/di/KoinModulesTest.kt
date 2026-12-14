@@ -119,7 +119,7 @@ class KoinModulesTest {
     // What a platform module provides for the common modules besides the player and download parts (the iOS module:
     // iosPlatformModule), plus the HTTP engine and config the client constructor mentions and the view model parameters.
     private val providedByPlatform = listOf(
-        ChapterPlayerDatabase::class, DataStore::class, CredentialStore::class, PlexClientIdentifier::class,
+        ChapterPlayerDatabase::class, com.chapterplayer.data.backup.BackupLock::class, DataStore::class, CredentialStore::class, PlexClientIdentifier::class,
         ConnectivityMonitor::class, AppInfo::class, CoroutineDispatcher::class, Boolean::class,
         DayZone::class, ListeningClock::class, CrashStore::class, com.chapterplayer.data.permissions.BatterySetting::class,
         com.chapterplayer.data.diagnostics.PlaybackJournal::class, com.chapterplayer.data.diagnostics.ExitReasons::class,

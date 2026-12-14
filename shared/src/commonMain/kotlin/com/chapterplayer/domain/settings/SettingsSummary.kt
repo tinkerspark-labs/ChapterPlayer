@@ -63,7 +63,7 @@ fun downloadLocationLabel(chosenId: String?, labels: Map<String, String>): Strin
 /** The Downloads row on a platform without a downloader (iOS until Stage 5 step 5). */
 const val DOWNLOADS_UNAVAILABLE_SUMMARY = "Not available on iOS yet"
 
-const val BACKUP_SUMMARY = "Favourites, Up next, corrections and settings"
+const val BACKUP_SUMMARY = "Servers, history, favourites and settings"
 
 fun carSummary(resumeOnConnect: Boolean): String = "Resume on connect: ${if (resumeOnConnect) "on" else "off"}"
 

@@ -1,5 +1,6 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -9,6 +10,7 @@ import androidx.room.PrimaryKey
  * any of its copies has a row (see `isFavourite`); a row whose book is gone stays and is simply never shown.
  */
 @Entity(tableName = "favourites")
+@Serializable
 data class FavouriteEntity(
     @PrimaryKey val bookId: String,
     /** When it was marked, in epoch milliseconds. */

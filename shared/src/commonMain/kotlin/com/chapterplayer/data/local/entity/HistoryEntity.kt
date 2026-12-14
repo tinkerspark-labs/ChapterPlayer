@@ -1,11 +1,13 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.chapterplayer.domain.playback.HistoryEntry
 
 /** A position the listener left in a book (local only). */
 @Entity(tableName = "position_history")
+@Serializable
 data class HistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val bookId: String,

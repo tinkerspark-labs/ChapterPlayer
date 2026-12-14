@@ -1,6 +1,12 @@
 package com.chapterplayer.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import com.chapterplayer.ui.components.rememberBackupFilePicker
+import com.chapterplayer.data.backup.MIN_BACKUP_PASSWORD
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +44,13 @@ fun BackupSettingsScreen(onBack: () -> Unit, viewModel: BackupViewModel = koinVi
     val sharer = LocalTextSharer.current
     val clipboard = LocalTextClipboard.current
     var copied by remember { mutableStateOf(false) }
+    var choosingPassword by remember { mutableStateOf(false) }
+    val picker = rememberBackupFilePicker(onCreated = viewModel::fileCreated, onOpened = viewModel::fileOpened)
+    LaunchedEffect(state.createFile) {
+        val name = state.createFile ?: return@LaunchedEffect
+        viewModel.createFileAsked()
+        picker?.create(name)
+    }
     BackupSettingsContent(
         state = state,
         copiedNote = copied,
@@ -50,7 +63,27 @@ fun BackupSettingsScreen(onBack: () -> Unit, viewModel: BackupViewModel = koinVi
         onRestore = viewModel::restore,
         onPasteOpened = viewModel::messageShown,
         onBack = onBack,
+        onSaveFile = picker?.let { { viewModel.messageShown(); choosingPassword = true } },
+        onOpenFile = picker?.let { p -> { viewModel.messageShown(); p.open() } },
     )
+    if (choosingPassword) {
+        PasswordDialog(
+            title = "Lock the backup",
+            confirm = true,
+            action = "Save",
+            onDismiss = { choosingPassword = false },
+            onDone = { choosingPassword = false; viewModel.saveFile(it) },
+        )
+    }
+    if (state.askRestorePassword) {
+        PasswordDialog(
+            title = "Backup password",
+            confirm = false,
+            action = "Restore",
+            onDismiss = viewModel::restoreCancelled,
+            onDone = viewModel::restoreFile,
+        )
+    }
 }
 
 /** The page's body, apart from the view model so a screenshot test can draw it. */
@@ -62,10 +95,38 @@ internal fun BackupSettingsContent(
     onRestore: (String) -> Unit,
     onPasteOpened: () -> Unit,
     onBack: () -> Unit,
+    /** Null where there is no file backup. */
+    onSaveFile: (() -> Unit)? = null,
+    onOpenFile: (() -> Unit)? = null,
 ) {
     var pasting by remember { mutableStateOf(false) }
     SettingsPage(title = "Back up and restore", onBack = onBack) {
-        SectionTitle("Back up")
+        if (onSaveFile != null && onOpenFile != null) {
+            SectionTitle("Full backup")
+            Text(
+                "A file with your servers and sign-ins, listening history, bookmarks, favourites and settings, locked " +
+                    "with a password you choose. Without that password it cannot be opened. Downloads are not in it. " +
+                    "Restore it before you add any server.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary,
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onSaveFile,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AmberGold, contentColor = MaterialTheme.colorScheme.onPrimary),
+            ) { Text("Save backup file") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onOpenFile,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text("Restore from file") }
+            if (state.aboutFile) Result(state.message)
+            Spacer(Modifier.height(24.dp))
+        }
+        SectionTitle("Text backup")
         Text(
             "Makes a text with your favourites, Up next, corrections to merged books and these settings: theme, font, " +
                 "layout, speed, skip lengths and a few more (not the Wi-Fi only and Android Auto choices, which belong to the phone). Books are named by server address and id. It holds no " +
@@ -103,9 +164,7 @@ internal fun BackupSettingsContent(
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text("Paste a backup") }
-        state.message?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 16.dp))
-        }
+        if (!state.aboutFile) Result(state.message)
     }
     if (pasting) PasteDialog(onDismiss = { pasting = false }, onRestore = { text -> pasting = false; onRestore(text) })
 }
@@ -127,6 +186,56 @@ private fun PasteDialog(onDismiss: () -> Unit, onRestore: (String) -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = { onRestore(text) }, enabled = text.isNotBlank()) { Text("Restore") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun Result(message: String?) {
+    message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 16.dp)) }
+}
+
+/** Asks for the backup password; [confirm] asks twice and holds it to the minimum length. */
+@Composable
+private fun PasswordDialog(
+    title: String,
+    confirm: Boolean,
+    action: String,
+    onDismiss: () -> Unit,
+    onDone: (String) -> Unit,
+) {
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    val ready = if (confirm) first.length >= MIN_BACKUP_PASSWORD && first == second else first.isNotEmpty()
+
+    @Composable
+    fun field(value: String, onChange: (String) -> Unit, label: String) = OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                field(first, { first = it }, "Password")
+                if (confirm) {
+                    field(second, { second = it }, "Password again")
+                    Text(
+                        "At least $MIN_BACKUP_PASSWORD characters. It is not stored: if you forget it, the file is useless.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(first) }, enabled = ready) { Text(action) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

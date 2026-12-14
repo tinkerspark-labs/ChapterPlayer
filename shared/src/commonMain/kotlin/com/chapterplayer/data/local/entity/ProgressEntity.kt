@@ -1,11 +1,13 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.chapterplayer.data.model.ReadingProgress
 
 @Entity(tableName = "progress")
+@Serializable
 data class ProgressEntity(
     @PrimaryKey val bookId: String,
     val positionMs: Long,

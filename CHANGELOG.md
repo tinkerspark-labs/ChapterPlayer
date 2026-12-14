@@ -2,14 +2,20 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.18 (14 December 2026)
+**Read this before you do anything**
+- **Do not uninstall ChapterPlayer yet.** This update installs over the app you have, so you can back everything up before moving to the new app ID in 0.5.19.
+- **1. Update** to this version.
+- **2.** Open Settings, Back up and restore, tap **Save backup file** and choose a password. Keep the file somewhere you can find it, such as Downloads or your cloud drive.
+- **3. Wait for 0.5.19.** Install it (it appears as a second app), and before adding any server tap **Restore from file**. Check your books, then uninstall the old app.
+- **Audiobookshelf:** save the file and restore it close together, and do not use the old app in between. Otherwise you may need to sign in again.
+
+**New**
+- **Full backup:** a file with your servers and sign-ins, listening history, bookmarks, favourites and settings, locked with your password. Downloads and home screen widgets are not in it.
+
 ## 0.5.17 (13 December 2026)
-**Read this before you install**
-- **This version installs as a new app, beside the old one.** The app's ID has changed, once, before it goes to the app stores.
-- **1. In the old app,** open Settings, Back up and restore, tap Share a backup, and save the text somewhere outside the app, such as a note or an email to yourself. It contains your server addresses and book titles, so keep it to yourself.
-- **2. Uninstall** the old ChapterPlayer, then **install** this one.
-- **3. Add your servers** with the same addresses, let them sync, then paste the backup under Settings, Back up and restore.
-- **Comes back:** favourites, Up next, your corrections to merged books, most settings, your place in your books (from your server) and Audiobookshelf bookmarks.
-- **Lost or to redo:** Plex and Jellyfin bookmarks, listening history kept only on the phone, downloads, sign-ins and home screen widgets.
+**New app ID**
+- This version installs as a new app. Its moving steps are replaced by the ones under 0.5.18: do not uninstall the old app before you have saved a backup file.
 
 **Fixed**
 - **Less battery use:** the app no longer keeps using the processor while nothing is playing, which could make Android close it.

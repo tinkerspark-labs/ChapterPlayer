@@ -68,6 +68,11 @@ Keep it current when this area changes.
 - A book is named by `serverKey(baseUrl)` (no scheme, lower case) and its id, with title and author as the fallback when the address changed and only one book matches. No token and no id of this phone's servers is written.
 - Restore adds favourites and queue entries it does not have, upserts corrections and sets settings. Entries whose book is missing are counted and said ("add the server, let it sync, then restore again"). Not checked on a phone.
 
+- Full backup (version 2, `FullBackupService`): one file with servers, sign-ins, listening history and the person's data, locked with a password (`AesBackupLock`: PBKDF2-HMAC-SHA256 600k rounds, AES-256-GCM). Rows are the Room entities themselves (`BackupDao`, `BackupRows`), so a new non-null column needs a Kotlin default or older files stop restoring.
+  Settings travel as raw DataStore keys except the phone-bound ones (`PHONE_ONLY`): a new phone-bound key belongs in that list.
+- It restores only into an app with no servers, keeping server row ids, so no waiting for a sync. Downloads are not in it. Android only (`rememberBackupFilePicker` is null on iOS, `NoBackupLock`). The pasted text backup (version 1) is unchanged.
+- Not checked: an Audiobookshelf or Jellyfin sign-in restored against a real server.
+
 ## First run and What's new
 
 - Home with no server shows `FirstRunGuide` (`ui/home`): a welcome and three steps (add a server, pick libraries, add a widget) with the "Add a server" button. It is the empty state, so it needs no saved flag and goes away with the first server.

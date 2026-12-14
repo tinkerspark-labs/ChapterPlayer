@@ -1,5 +1,6 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -8,6 +9,7 @@ import androidx.room.PrimaryKey
  * A row names one copy's id; a book several servers have is one entry and is queued once (see `resolveUpNext`).
  */
 @Entity(tableName = "up_next")
+@Serializable
 data class UpNextEntity(
     @PrimaryKey val bookId: String,
     /** The place in the queue, 0 first. */

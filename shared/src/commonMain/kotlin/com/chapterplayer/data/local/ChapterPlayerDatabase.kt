@@ -5,6 +5,7 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import com.chapterplayer.data.local.dao.BackupDao
 import com.chapterplayer.data.local.dao.BookDao
 import com.chapterplayer.data.local.dao.BookMergeDao
 import com.chapterplayer.data.local.dao.BookmarkDao
@@ -94,6 +95,7 @@ abstract class ChapterPlayerDatabase : RoomDatabase() {
     abstract fun listeningDao(): ListeningDao
     abstract fun favouriteDao(): FavouriteDao
     abstract fun upNextDao(): UpNextDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         const val DATABASE_NAME = "chapter_player.db"

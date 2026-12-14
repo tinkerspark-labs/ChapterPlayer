@@ -1,6 +1,7 @@
 package com.chapterplayer.di
 
 import com.chapterplayer.data.backup.BackupService
+import com.chapterplayer.data.backup.FullBackupService
 import com.chapterplayer.ui.settings.BackupViewModel
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
@@ -129,6 +130,7 @@ import com.chapterplayer.ui.settings.ServerSetupViewModel
 import com.chapterplayer.ui.settings.ServersViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
@@ -191,6 +193,7 @@ val commonDaoModule = module {
     single { get<ChapterPlayerDatabase>().listeningDao() }
     single { get<ChapterPlayerDatabase>().favouriteDao() }
     single { get<ChapterPlayerDatabase>().upNextDao() }
+    single { get<ChapterPlayerDatabase>().backupDao() }
 }
 
 /** The HTTP clients and the server APIs. */
@@ -450,7 +453,8 @@ val commonViewModelModule = module {
     viewModel { UpNextViewModel(get(), get(), get(), get(IoDispatcherQualifier), merging = get(), library = get()) }
     viewModel { PlayerMenuViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), merges = get(), library = get()) }
     single { BackupService(get(), get(), get(), get(), get(), get()) }
-    viewModel { BackupViewModel(get()) }
+    single { FullBackupService(get(), get(), get(SettingsStoreQualifier), get(), get(), get(AppScopeQualifier)) }
+    viewModel { BackupViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get(AppScopeQualifier), get()) }
     // The statistics page; its figures are worked out off the main thread.
     viewModel { params -> RecapViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), library = get()) }

@@ -1,11 +1,13 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.Entity
 import com.chapterplayer.domain.playback.Bookmark
 import com.chapterplayer.domain.playback.BookmarkState
 
 /** One bookmark: a book and a whole second identify it. [state] is the [BookmarkState] name. */
 @Entity(tableName = "bookmarks", primaryKeys = ["bookId", "timeSec"])
+@Serializable
 data class BookmarkEntity(
     val bookId: String,
     val timeSec: Long,

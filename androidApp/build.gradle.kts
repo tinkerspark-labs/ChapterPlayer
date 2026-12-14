@@ -29,11 +29,11 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = "app.tinkerspark.chapterplayer"
+        applicationId = "com.chapterplayer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.5.17"
+        versionCode = 24
+        versionName = "0.5.18"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

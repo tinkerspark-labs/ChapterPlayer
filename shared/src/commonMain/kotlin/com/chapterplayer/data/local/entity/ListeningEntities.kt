@@ -1,5 +1,6 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -9,6 +10,7 @@ import androidx.room.PrimaryKey
  * [source] is the [com.chapterplayer.data.model.ServerSource] name of the book's server when it was played.
  */
 @Entity(tableName = "listening_log", primaryKeys = ["day", "bookId"])
+@Serializable
 data class ListeningLogEntity(
     val day: Int,
     val bookId: String,
@@ -20,6 +22,7 @@ data class ListeningLogEntity(
 
 /** A daily total from a server's own history; used only for days that have no [ListeningLogEntity] rows. */
 @Entity(tableName = "imported_listening_days", primaryKeys = ["serverId", "day"])
+@Serializable
 data class ImportedListeningDayEntity(
     val serverId: String,
     val day: Int,
@@ -31,6 +34,7 @@ data class ImportedListeningDayEntity(
  * [loggedAtImport] is the app's logged total for the book at the import, already part of [seconds].
  */
 @Entity(tableName = "imported_listening_items", primaryKeys = ["serverId", "bookId"])
+@Serializable
 data class ImportedListeningItemEntity(
     val serverId: String,
     val bookId: String,
@@ -43,6 +47,7 @@ data class BookSecondsRow(val bookId: String, val seconds: Long)
 
 /** When a server's history was last imported; a server without a row has never been imported. */
 @Entity(tableName = "listening_imports")
+@Serializable
 data class ListeningImportEntity(
     @PrimaryKey val serverId: String,
     val importedAt: Long,

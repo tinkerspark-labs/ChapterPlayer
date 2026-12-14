@@ -1,5 +1,6 @@
 package com.chapterplayer.data.local.entity
 
+import kotlinx.serialization.Serializable
 import androidx.room.Entity
 
 /**
@@ -8,6 +9,7 @@ import androidx.room.Entity
  * has one row and a new choice replaces the old one.
  */
 @Entity(tableName = "book_merges", primaryKeys = ["bookIdA", "bookIdB"])
+@Serializable
 data class BookMergeEntity(
     val bookIdA: String,
     val bookIdB: String,

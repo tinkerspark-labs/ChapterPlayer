@@ -42,6 +42,8 @@ import com.chapterplayer.data.downloads.DownloadStorage
 import com.chapterplayer.data.downloads.FileDownloader
 import com.chapterplayer.data.downloads.WorkManagerDownloadScheduler
 import com.chapterplayer.data.connectivity.ConnectivityMonitor
+import com.chapterplayer.data.backup.AesBackupLock
+import com.chapterplayer.data.backup.BackupLock
 import com.chapterplayer.data.createPreferencesDataStore
 import com.chapterplayer.data.local.ChapterPlayerDatabase
 import com.chapterplayer.data.playback.AndroidPlaybackController
@@ -111,6 +113,7 @@ val securityModule = module {
     single(SettingsStoreQualifier) { createPreferencesDataStore(androidContext(), "settings") }
     single(CredentialsStoreQualifier) { createPreferencesDataStore(androidContext(), "credentials") }
     single<TokenCipher> { AesGcmTokenCipher { AndroidKeystoreKey.getOrCreate() } }
+    single<BackupLock> { AesBackupLock() }
     single<CredentialStore> { DataStoreCredentialStore(get(CredentialsStoreQualifier), get()) }
     // Each server's connections (Plex) and last sync; no secrets.
     single(ServerStatusStoreQualifier) { createPreferencesDataStore(androidContext(), "server_status") }
