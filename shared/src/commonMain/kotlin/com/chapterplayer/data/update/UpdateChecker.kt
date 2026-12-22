@@ -1,6 +1,7 @@
 package com.chapterplayer.data.update
 
 import com.chapterplayer.domain.update.AvailableUpdate
+import com.chapterplayer.domain.update.ReleaseAsset
 import com.chapterplayer.domain.update.updateFrom
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -27,7 +28,7 @@ class GithubUpdateChecker(private val client: HttpClient) : UpdateChecker {
             header(HttpHeaders.UserAgent, "ChapterPlayer")
             header(HttpHeaders.Accept, "application/vnd.github+json")
         }.body()
-        return updateFrom(release.tag, release.body.orEmpty(), release.assets.mapNotNull { it.url }, installed)
+        return updateFrom(release.tag, release.body.orEmpty(), release.assets.mapNotNull { it.asset() }, installed)
     }
 }
 
@@ -39,4 +40,11 @@ internal data class ReleaseDto(
 )
 
 @Serializable
-internal data class AssetDto(@SerialName("browser_download_url") val url: String? = null)
+internal data class AssetDto(
+    @SerialName("name") val name: String = "",
+    @SerialName("size") val size: Long = 0,
+    @SerialName("url") val apiUrl: String? = null,
+    @SerialName("browser_download_url") val url: String? = null,
+) {
+    fun asset() = url?.let { ReleaseAsset(name, it, apiUrl.orEmpty(), size) }
+}

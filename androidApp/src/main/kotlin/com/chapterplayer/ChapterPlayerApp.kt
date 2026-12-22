@@ -7,10 +7,12 @@ import com.chapterplayer.data.bookmarks.BookmarkSyncer
 import com.chapterplayer.data.bookmarks.HistoryRecorder
 import com.chapterplayer.data.stats.ListeningImport
 import com.chapterplayer.data.stats.ListeningRecorder
+import com.chapterplayer.data.PlatformFeatures
 import com.chapterplayer.data.downloads.AutoDownloads
 import com.chapterplayer.data.downloads.DownloadLengthFiller
 import com.chapterplayer.data.downloads.DownloadQueueRestorer
 import com.chapterplayer.data.downloads.DownloadReconciler
+import com.chapterplayer.data.update.scheduleUpdateChecks
 import com.chapterplayer.data.images.PlexImageServers
 import com.chapterplayer.data.images.installCoverImageLoader
 import com.chapterplayer.data.progress.PendingProgressFlusher
@@ -72,6 +74,8 @@ class ChapterPlayerApp : Application() {
         GlobalContext.get().get<DownloadLengthFiller>().start()
         // The home screen widgets follow the player, progress and downloads.
         GlobalContext.get().get<WidgetRefresher>().start()
+        // Sideloaded release builds look for a newer release about twice a day (a store or a debug build never does).
+        if (!BuildConfig.DEBUG && GlobalContext.get().get<PlatformFeatures>().appUpdates) scheduleUpdateChecks(this)
         // Plex servers are reached by the address that answers on this network, checked again when the network changes.
         GlobalContext.get().let { koin ->
             koin.get<PlexConnectionManager>().watchNetwork(koin.get(AppScopeQualifier), koin.get<ConnectivityMonitor>().currentNetwork)

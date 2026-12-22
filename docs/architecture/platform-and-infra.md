@@ -23,6 +23,14 @@ Keep it current when this area changes.
   - its platform module is `platformModule(PlatformParts)` (`di/PlatformModule.kt`), which `KoinModulesTest` builds from fakes so a missing qualified binding fails.
 - Koin fails when a screen opens, not at build time, so `KoinModulesTest` runs `verify()` over every module: add a new class to a module and the test shows what it still needs
 
+## In-app update (0.5.21)
+- Shared: `UpdateController` (check at the front and from `UpdateWorker` about every 12 hours, `UpdateState`, Later in memory, Skip in `AppSettings.skippedUpdate`, one run at a time) and the `ApkInstaller` interface; `domain/update/UpdateRules.kt` holds the release rules (`updateFrom`, `apkProblem`).
+- The release must list exactly one `ChapterPlayer-x.y.z.apk` under this repository's releases, signed with the release key.
+- The app downloads only an asset whose API address starts with `RELEASE_ASSET_API`; otherwise the old browser link is used. The request is anonymous.
+- Android: `AndroidApkInstaller` (file in `cacheDir/updates`, `.part` then rename when the size matches, `getPackageArchiveInfo` must give our package and a higher versionCode, PackageInstaller session with `USER_ACTION_NOT_REQUIRED`), `InstallResultReceiver` (not exported). iOS binds `NoApkInstaller`; a Play install (`appUpdates = false`) and debug builds do none of it.
+- Android always asks to confirm an install, except on 12 and up when this app installed the version being replaced. The confirm screen is started only while the app is in front; otherwise the update waits as Ready and is offered on the next open.
+- The manifest has `REQUEST_INSTALL_PACKAGES` and `UPDATE_PACKAGES_WITHOUT_USER_ACTION`. A Play bundle must not carry them (`PLAY_RELEASE.md`).
+
 ## Tests
 
 - Host tests in `shared/src/androidHostTest` (`./gradlew :shared:testAndroidHostTest`), which also runs `shared/src/commonTest`:

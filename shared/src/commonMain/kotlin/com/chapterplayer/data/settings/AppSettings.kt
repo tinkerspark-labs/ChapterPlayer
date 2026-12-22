@@ -71,7 +71,7 @@ interface AppSettings {
     val recapDismissedYear: Flow<Int>
     suspend fun setRecapDismissedYear(year: Int)
 
-    /** Look for a newer release when the app opens, at most once a day; on by default, the person can turn it off. */
+    /** Look for a newer release when the app opens and about twice a day in the background; on by default, the person can turn it off. */
     val updateCheckEnabled: Flow<Boolean>
     suspend fun setUpdateCheckEnabled(enabled: Boolean)
 
@@ -79,9 +79,13 @@ interface AppSettings {
     val lastUpdateCheckMs: Flow<Long>
     suspend fun setLastUpdateCheckMs(ms: Long)
 
-    /** The release version whose "update available" dialog the person closed with Later; null until then. */
-    val dismissedUpdate: Flow<String?>
-    suspend fun setDismissedUpdate(version: String)
+    /** The release version the person chose Skip for; the pop-up stays quiet about it, a newer one is offered. Null until then. */
+    val skippedUpdate: Flow<String?>
+    suspend fun setSkippedUpdate(version: String)
+
+    /** Fetch a newer release's APK as soon as it is found, so Update now is quick; off by default. It never installs. */
+    val updateDownloadInBackground: Flow<Boolean>
+    suspend fun setUpdateDownloadInBackground(enabled: Boolean)
 
     /** Look for the missing books of a series (see `SeriesCatalogLookup`); off until the person turns it on. */
     val missingBooksLookup: Flow<Boolean>
@@ -203,7 +207,9 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
         val recapDismissedYear = intPreferencesKey("recap_dismissed_year")
         val updateCheck = booleanPreferencesKey("update_check_enabled")
         val lastUpdateCheck = longPreferencesKey("last_update_check_ms")
-        val dismissedUpdate = stringPreferencesKey("dismissed_update")
+        // The key keeps its first name: the stored value is the version the person chose to skip.
+        val skippedUpdate = stringPreferencesKey("dismissed_update")
+        val updateDownloadInBackground = booleanPreferencesKey("update_download_background")
         val playbackSpeed = floatPreferencesKey("playback_speed")
         val downloadWifiOnly = booleanPreferencesKey("download_wifi_only")
         val downloadLimit = longPreferencesKey("download_storage_limit_bytes")
@@ -266,7 +272,8 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
 
     override val updateCheckEnabled: Flow<Boolean> = prefs.map { it[Keys.updateCheck] ?: true }
     override val lastUpdateCheckMs: Flow<Long> = prefs.map { it[Keys.lastUpdateCheck] ?: 0L }
-    override val dismissedUpdate: Flow<String?> = prefs.map { it[Keys.dismissedUpdate] }
+    override val skippedUpdate: Flow<String?> = prefs.map { it[Keys.skippedUpdate] }
+    override val updateDownloadInBackground: Flow<Boolean> = prefs.map { it[Keys.updateDownloadInBackground] ?: false }
 
     override val missingBooksLookup: Flow<Boolean> = prefs.map { it[Keys.missingBooksLookup] ?: false }
 
@@ -303,7 +310,8 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
     override suspend fun setRecapDismissedYear(year: Int) { this.store.edit { it[Keys.recapDismissedYear] = year } }
     override suspend fun setUpdateCheckEnabled(enabled: Boolean) { store.edit { it[Keys.updateCheck] = enabled } }
     override suspend fun setLastUpdateCheckMs(ms: Long) { store.edit { it[Keys.lastUpdateCheck] = ms } }
-    override suspend fun setDismissedUpdate(version: String) { store.edit { it[Keys.dismissedUpdate] = version } }
+    override suspend fun setSkippedUpdate(version: String) { store.edit { it[Keys.skippedUpdate] = version } }
+    override suspend fun setUpdateDownloadInBackground(enabled: Boolean) { store.edit { it[Keys.updateDownloadInBackground] = enabled } }
     override suspend fun setAudibleStore(store: AudibleStore) { this.store.edit { it[Keys.audibleStore] = store.name } }
     override suspend fun setMissingBooksLookup(enabled: Boolean) { store.edit { it[Keys.missingBooksLookup] = enabled } }
     override suspend fun setDownloadWifiOnly(enabled: Boolean) { store.edit { it[Keys.downloadWifiOnly] = enabled } }

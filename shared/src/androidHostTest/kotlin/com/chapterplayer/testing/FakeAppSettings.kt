@@ -51,9 +51,12 @@ class FakeAppSettings(
     val lastUpdateCheckMsFlow = kotlinx.coroutines.flow.MutableStateFlow(0L)
     override val lastUpdateCheckMs: Flow<Long> = lastUpdateCheckMsFlow
     override suspend fun setLastUpdateCheckMs(ms: Long) { lastUpdateCheckMsFlow.value = ms }
-    val dismissedUpdateFlow = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-    override val dismissedUpdate: Flow<String?> = dismissedUpdateFlow
-    override suspend fun setDismissedUpdate(version: String) { dismissedUpdateFlow.value = version }
+    val skippedUpdateFlow = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    override val skippedUpdate: Flow<String?> = skippedUpdateFlow
+    override suspend fun setSkippedUpdate(version: String) { skippedUpdateFlow.value = version }
+    val updateDownloadInBackgroundFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
+    override val updateDownloadInBackground: Flow<Boolean> = updateDownloadInBackgroundFlow
+    override suspend fun setUpdateDownloadInBackground(enabled: Boolean) { updateDownloadInBackgroundFlow.value = enabled }
     val recapDismissedYearFlow =kotlinx.coroutines.flow.MutableStateFlow(0)
     override val recapDismissedYear: Flow<Int> = recapDismissedYearFlow
     override suspend fun setRecapDismissedYear(year: Int) { recapDismissedYearFlow.value = year }

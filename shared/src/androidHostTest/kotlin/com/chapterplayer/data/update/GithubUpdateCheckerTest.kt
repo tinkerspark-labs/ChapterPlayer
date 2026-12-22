@@ -1,7 +1,9 @@
 package com.chapterplayer.data.update
 
 import com.chapterplayer.data.remote.installApiDefaults
+import com.chapterplayer.domain.update.ApkAsset
 import com.chapterplayer.domain.update.RELEASES_PAGE
+import com.chapterplayer.domain.update.RELEASE_ASSET_API
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -20,7 +22,7 @@ class GithubUpdateCheckerTest {
     private val requests = mutableListOf<HttpRequestData>()
     private var status = HttpStatusCode.OK
     private var body = """{"tag_name":"v0.5.15","body":"- one fix","draft":false,"assets":[
-        {"name":"app.apk","browser_download_url":"$RELEASES_PAGE/download/v0.5.15/app.apk"}]}"""
+        {"name":"app.apk","size":4096,"url":"$RELEASE_ASSET_API/7","browser_download_url":"$RELEASES_PAGE/download/v0.5.15/app.apk"}]}"""
 
     private fun checker() = GithubUpdateChecker(
         HttpClient(MockEngine { r -> requests += r; respond(body, status, headersOf(HttpHeaders.ContentType, "application/json")) }) {
@@ -34,6 +36,7 @@ class GithubUpdateCheckerTest {
         assertEquals("0.5.15", u?.version)
         assertEquals("- one fix", u?.notes)
         assertEquals("$RELEASES_PAGE/download/v0.5.15/app.apk", u?.downloadUrl)
+        assertEquals(ApkAsset("app.apk", "$RELEASE_ASSET_API/7", 4096), u?.apk)
     }
 
     @Test

@@ -4,6 +4,9 @@
 
     <!-- Network access for ABS and Plex server communication -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- In-app updates for sideloaded builds (the Play bundle drops these, docs/PLAY_RELEASE.md); Android 12+ installs without a prompt when this app installed the version being replaced -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Playback: foreground service for the media notification, keep the CPU awake while streaming -->
@@ -81,6 +84,11 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!-- Where Android reports an app update handed to the installer (data/update) -->
+        <receiver
+            android:name="com.chapterplayer.data.update.InstallResultReceiver"
+            android:exported="false" />
 
         <!-- Pause and Cancel on the download notification -->
         <receiver

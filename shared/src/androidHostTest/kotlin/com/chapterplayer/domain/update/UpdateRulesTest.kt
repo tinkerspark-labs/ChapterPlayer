@@ -7,12 +7,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class UpdateRulesTest {
-    private val apk = "$RELEASES_PAGE/download/v0.5.15/chapterplayer-0.5.15.apk"
+    private val apkUrl = "$RELEASES_PAGE/download/v0.5.15/ChapterPlayer-0.5.15.apk"
+    private val apiUrl = "$RELEASE_ASSET_API/101"
+    private val apk = ReleaseAsset("ChapterPlayer-0.5.15.apk", apkUrl, apiUrl, 1234)
+    private val bundle = ReleaseAsset("ChapterPlayer-0.5.15.aab", "$RELEASES_PAGE/download/v0.5.15/ChapterPlayer-0.5.15.aab", "$RELEASE_ASSET_API/100", 99)
 
     @Test
-    fun `a newer tag is offered with its apk link`() {
-        val u = updateFrom("v0.5.15", "notes", listOf("$RELEASES_PAGE/download/v0.5.15/app.aab", apk), "0.5.14")
-        assertEquals(AvailableUpdate("0.5.15", "notes", apk), u)
+    fun `a newer tag is offered with its apk link and its download`() {
+        val u = updateFrom("v0.5.15", "notes", listOf(bundle, apk), "0.5.14")
+        assertEquals(AvailableUpdate("0.5.15", "notes", apkUrl, ApkAsset("ChapterPlayer-0.5.15.apk", apiUrl, 1234)), u)
     }
 
     @Test
@@ -28,14 +31,31 @@ class UpdateRulesTest {
     }
 
     @Test
-    fun `a link outside the releases page is never opened`() {
-        val u = updateFrom("v0.5.15", "", listOf("https://example.com/download/app.apk"), "0.5.14")
+    fun `a link outside the releases page is never opened or downloaded`() {
+        val other = ReleaseAsset("app.apk", "https://example.com/download/app.apk", "https://example.com/assets/1", 5)
+        val u = updateFrom("v0.5.15", "", listOf(other), "0.5.14")
         assertEquals(RELEASES_PAGE, u?.downloadUrl)
+        assertNull(u?.apk)
+    }
+
+    @Test
+    fun `an asset address outside this repository is not downloaded but the page link still works`() {
+        val strange = apk.copy(apiUrl = "https://api.github.com/repos/someone/else/releases/assets/101")
+        val u = updateFrom("v0.5.15", "", listOf(strange), "0.5.14")
+        assertEquals(apkUrl, u?.downloadUrl)
+        assertNull(u?.apk)
+    }
+
+    @Test
+    fun `an asset with no size is not downloaded`() {
+        assertNull(updateFrom("v0.5.15", "", listOf(apk.copy(size = 0)), "0.5.14")?.apk)
     }
 
     @Test
     fun `no apk falls back to the releases page`() {
-        assertEquals(RELEASES_PAGE, updateFrom("v0.5.15", "", emptyList(), "0.5.14")?.downloadUrl)
+        val u = updateFrom("v0.5.15", "", listOf(bundle), "0.5.14")
+        assertEquals(RELEASES_PAGE, u?.downloadUrl)
+        assertNull(u?.apk)
     }
 
     @Test
@@ -50,15 +70,27 @@ class UpdateRulesTest {
     }
 
     @Test
-    fun `the check is due the first time and after a day`() {
-        val day = UPDATE_CHECK_EVERY_MS
-        assertTrue(updateDue(0L, 5 * day))
-        assertTrue(updateDue(1_000L, 1_000L + day))
-        assertFalse(updateDue(1_000L, 1_000L + day - 1))
+    fun `the check is due after the gap and never inside it`() {
+        assertTrue(updateDue(0L, 1_000_000L))
+        assertFalse(updateDue(100_000L, 100_000L + UPDATE_CHECK_MIN_GAP_MS - 1))
+        assertTrue(updateDue(100_000L, 100_000L + UPDATE_CHECK_MIN_GAP_MS))
     }
 
     @Test
     fun `the check is due when the clock went backwards`() {
         assertTrue(updateDue(10_000L, 5_000L))
+    }
+
+    @Test
+    fun `a downloaded file is fine when it is our app and a higher version`() {
+        assertNull(apkProblem("app.tinkerspark.chapterplayer", 25, "app.tinkerspark.chapterplayer", 24))
+    }
+
+    @Test
+    fun `a downloaded file that is not ours or not newer is refused with a text`() {
+        assertTrue(apkProblem(null, 0, "a.b", 1)!!.contains("could not be read"))
+        assertTrue(apkProblem("x.y", 9, "a.b", 1)!!.contains("another app"))
+        assertTrue(apkProblem("a.b", 1, "a.b", 1)!!.contains("not newer"))
+        assertTrue(apkProblem("a.b", 0, "a.b", 1)!!.contains("not newer"))
     }
 }

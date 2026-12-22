@@ -280,7 +280,7 @@ val commonServerModule = module {
     }
     // The update check: one anonymous read of the public repository's latest release (see UpdateController).
     single<UpdateChecker> { GithubUpdateChecker(get()) }
-    single { UpdateController(get(), get(), get()) }
+    single { UpdateController(get(), get(), get(), get(), get(AppScopeQualifier)) }
     // Lives as long as the app: syncs servers whichever screen is open.
     single<CoroutineScope>(AppScopeQualifier) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     // Where the browse view models do their list work; tests pass their own.

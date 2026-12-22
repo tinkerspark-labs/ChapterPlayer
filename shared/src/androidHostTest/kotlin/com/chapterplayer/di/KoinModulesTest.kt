@@ -53,6 +53,8 @@ class KoinModulesTest {
         // HttpClient is built by createHttpClient, not through its constructor, so the
         // engine and config its constructor mentions are not bindings of ours.
         listOf(HttpClientEngine::class, HttpClientConfig::class) +
+        // The update installer takes the download client by its qualifier (verify() cannot see qualifiers).
+        listOf(io.ktor.client.HttpClient::class) +
         // The group detail screen passes its kind and key with parametersOf.
         listOf(LibraryView::class, String::class) +
         // The library view keeps its chosen view in the saved state; the view model owner provides it.
@@ -123,7 +125,7 @@ class KoinModulesTest {
         ConnectivityMonitor::class, AppInfo::class, CoroutineDispatcher::class, Boolean::class,
         DayZone::class, ListeningClock::class, CrashStore::class, com.chapterplayer.data.permissions.BatterySetting::class,
         com.chapterplayer.data.diagnostics.PlaybackJournal::class, com.chapterplayer.data.diagnostics.ExitReasons::class,
-        HttpClientEngine::class, HttpClientConfig::class,
+        HttpClientEngine::class, HttpClientConfig::class, com.chapterplayer.data.update.ApkInstaller::class,
         LibraryView::class, String::class, SavedStateHandle::class,
     )
 
@@ -136,6 +138,9 @@ class KoinModulesTest {
     }
 
     /** The platform module built from fakes, as iOS builds it from its parts; the database is never opened here. */
+    // What iosUpdateModule (iosMain) binds: an iPhone never installs an update.
+    private val updateStandIn = module { single<com.chapterplayer.data.update.ApkInstaller> { com.chapterplayer.data.update.NoApkInstaller() } }
+
     private fun fakePlatform(dir: java.io.File) = platformModule(
         PlatformParts(
             debuggable = false,
@@ -166,7 +171,7 @@ class KoinModulesTest {
     @Test
     fun `every qualified binding the common modules ask for is there with the platform module`() {
         val dir = kotlin.io.path.createTempDirectory("koin").toFile()
-        val koin = koinApplication { modules(commonModules + notYetOnIosModule + testPlayer + fakePlatform(dir)) }.koin
+        val koin = koinApplication { modules(commonModules + notYetOnIosModule + testPlayer + fakePlatform(dir) + updateStandIn) }.koin
         // The qualified look-ups inside the common definitions; verify() cannot see qualifiers, so each is resolved.
         assertNotNull(koin.get<Boolean>(DebuggableQualifier))
         assertNotNull(koin.get<DataStore<androidx.datastore.preferences.core.Preferences>>(SettingsStoreQualifier))
@@ -193,7 +198,7 @@ class KoinModulesTest {
     @Test
     fun `the common modules resolve with the platform module and the iOS stand-ins`() {
         val dir = kotlin.io.path.createTempDirectory("koin").toFile()
-        module { includes(commonModules + notYetOnIosModule + testPlayer + fakePlatform(dir)) }
+        module { includes(commonModules + notYetOnIosModule + testPlayer + fakePlatform(dir) + updateStandIn) }
             .verify(extraTypes = listOf(HttpClientEngine::class, HttpClientConfig::class, LibraryView::class, String::class, SavedStateHandle::class))
     }
 
@@ -201,7 +206,7 @@ class KoinModulesTest {
     fun `the iOS player module verifies with the common modules and the platform module`() {
         val dir = kotlin.io.path.createTempDirectory("koin").toFile()
         val player = headerPlayerModule { _, _, _, _ -> NotYetOnIosPlaybackController() }
-        module { includes(commonModules + notYetOnIosModule + player + fakePlatform(dir)) }
+        module { includes(commonModules + notYetOnIosModule + player + fakePlatform(dir) + updateStandIn) }
             .verify(extraTypes = listOf(HttpClientEngine::class, HttpClientConfig::class, LibraryView::class, String::class, SavedStateHandle::class))
     }
 
@@ -257,7 +262,7 @@ class KoinModulesTest {
     fun `the iOS download module verifies with the common modules - the player and the platform module`() {
         val dir = kotlin.io.path.createTempDirectory("koin").toFile()
         val player = headerPlayerModule { _, _, _, _ -> NotYetOnIosPlaybackController() }
-        module { includes(commonModules + testDownloads() + player + fakePlatform(dir)) }
+        module { includes(commonModules + testDownloads() + player + fakePlatform(dir) + updateStandIn) }
             .verify(extraTypes = listOf(HttpClientEngine::class, HttpClientConfig::class, LibraryView::class, String::class, SavedStateHandle::class))
     }
 
@@ -306,7 +311,7 @@ class KoinModulesTest {
         val koin = koinApplication { modules(withoutBlockingIo) }.koin
         assertNull(koin.getOrNull<CoroutineDispatcher>(BlockingIoQualifier))
         assertNull(koin.getOrNull<DataStore<androidx.datastore.preferences.core.Preferences>>(SettingsStoreQualifier))
-        val full = koinApplication { modules(commonModules + notYetOnIosModule + testPlayer + fakePlatform(dir)) }.koin
+        val full = koinApplication { modules(commonModules + notYetOnIosModule + testPlayer + fakePlatform(dir) + updateStandIn) }.koin
         assertNotNull(full.getOrNull<CoroutineDispatcher>(BlockingIoQualifier))
     }
 

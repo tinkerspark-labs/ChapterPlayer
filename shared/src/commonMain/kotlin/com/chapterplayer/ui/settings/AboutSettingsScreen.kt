@@ -24,9 +24,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.chapterplayer.data.AppInfo
 import com.chapterplayer.data.diagnostics.ProblemReporter
-import com.chapterplayer.data.settings.AppSettings
-import com.chapterplayer.data.update.UpdateController
-import com.chapterplayer.data.update.UpdateResult
 import com.chapterplayer.domain.whatsnew.releaseVersion
 import com.chapterplayer.ui.components.LocalPlatformFeatures
 import com.chapterplayer.di.DebuggableQualifier
@@ -53,12 +50,7 @@ fun AboutSettingsScreen(
     appInfo: AppInfo = koinInject(),
     debuggable: Boolean = koinInject(DebuggableQualifier),
     reporter: ProblemReporter = koinInject(),
-    updates: UpdateController = koinInject(),
-    settings: AppSettings = koinInject(),
 ) {
-    var checking by remember { mutableStateOf(false) }
-    var updateNote by remember { mutableStateOf<String?>(null) }
-    val autoCheck by settings.updateCheckEnabled.collectAsState(initial = true)
     val sharer = LocalTextSharer.current
     val clipboard = LocalTextClipboard.current
     val scope = rememberCoroutineScope()
@@ -109,47 +101,7 @@ fun AboutSettingsScreen(
                 }
             }
         }
-        if (!debuggable && LocalPlatformFeatures.current.appUpdates) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, enabled = !checking) {
-                            checking = true
-                            scope.launch {
-                                val result = try { updates.checkNow() } finally { checking = false }
-                                updateNote = when (result) {
-                                    is UpdateResult.Available -> "Version ${result.update.version} is available."
-                                    UpdateResult.UpToDate -> "You have the newest version (${releaseVersion(appInfo.versionName)})."
-                                    UpdateResult.Failed -> "Could not reach the releases page. Check your connection and try again."
-                                }
-                            }
-                        }
-                        .padding(16.dp)
-                ) {
-                    Text(text = "Check for updates", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        text = "Asks the public ChapterPlayer releases page whether a newer version exists. Nothing about you or your phone is sent.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    updateNote?.let {
-                        Text(text = it, style = MaterialTheme.typography.bodySmall, color = TextSecondary, modifier = Modifier.padding(top = 8.dp))
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            SwitchCard(
-                title = "Check once a day",
-                description = "Looks for a newer version when the app opens, at most once a day.",
-                checked = autoCheck,
-                onChange = { scope.launch { settings.setUpdateCheckEnabled(it) } },
-            )
-        }
+        if (!debuggable && LocalPlatformFeatures.current.appUpdates) AppUpdatesSection()
         Card(
             colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)

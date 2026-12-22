@@ -5,58 +5,178 @@ import com.chapterplayer.data.settings.AppSettings
 import com.chapterplayer.domain.update.AvailableUpdate
 import com.chapterplayer.domain.update.updateDue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
-/** What a check found. */
-sealed interface UpdateResult {
-    data object UpToDate : UpdateResult
-    data class Available(val update: AvailableUpdate) : UpdateResult
-    data object Failed : UpdateResult
-}
+private const val UNREACHABLE = "Could not reach the releases page. Check your connection and try again."
+private const val DOWNLOAD_FAILED = "The download failed. Check your connection and try again."
 
 /**
- * Looks for a newer release: automatically at most once a day (when the app opens, if the person left it on), or when they
- * ask. A newer version is held in [available] for the dialog; "Later" remembers that version so the daily check stays quiet
- * about it, while a manual check always shows it. A failed check is not counted, so the next app start tries again.
+ * Looks for a newer release when the app comes to the front (not twice within 30 seconds) and in the background about twice
+ * a day, and fetches and installs it when the person taps Update now. One check or download runs at a time. Nothing installs
+ * without that tap; "Download in background" only fetches the file ahead. Later is remembered until the app is next opened,
+ * Skip for that version for good. A tap's download and install run in [scope] (the app's), not in the pop-up that was tapped,
+ * which closes the moment the download starts.
  */
 class UpdateController(
     private val checker: UpdateChecker,
     private val settings: AppSettings,
     private val appInfo: AppInfo,
+    private val installer: ApkInstaller,
+    private val scope: CoroutineScope,
     private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
-    private val found = MutableStateFlow<AvailableUpdate?>(null)
-    val available: StateFlow<AvailableUpdate?> = found.asStateFlow()
+    private val current = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val state: StateFlow<UpdateState> = current.asStateFlow()
 
+    private val postponed = MutableStateFlow<String?>(null)
+    private val gate = Mutex()
+
+    /** What the pop-up shows: an update nobody put off or skipped, a download or install in progress, or a failed tap; else Idle. */
+    val dialog: Flow<UpdateState> = combine(current, postponed, settings.skippedUpdate) { s, later, skipped ->
+        fun offered(update: AvailableUpdate) = update.version != later && update.version != skipped
+        when (s) {
+            is UpdateState.Available -> if (offered(s.update)) s else UpdateState.Idle
+            is UpdateState.Ready -> if (offered(s.update)) s else UpdateState.Idle
+            is UpdateState.Downloading -> if (s.byTap) s else UpdateState.Idle
+            is UpdateState.Installing -> s
+            is UpdateState.Failed -> if (s.update != null) s else UpdateState.Idle
+            else -> UpdateState.Idle
+        }
+    }
+
+    var appVisible: Boolean
+        get() = installer.appVisible
+        set(value) { installer.appVisible = value }
+
+    init {
+        installer.onEvent = ::onInstallEvent
+    }
+
+    fun canInstall() = installer.canInstall()
+
+    fun openInstallPermission() = installer.openInstallPermission()
+
+    /** The app came to the front: whatever was put off with Later is offered again, then the check runs if it is due. */
     suspend fun checkIfDue() {
+        postponed.value = null
         if (!settings.updateCheckEnabled.first()) return
         if (!updateDue(settings.lastUpdateCheckMs.first(), clock())) return
         check(manual = false)
     }
 
-    suspend fun checkNow(): UpdateResult = check(manual = true)
-
-    /** Closes the dialog and remembers the version, so the daily check does not ask about it again. */
-    suspend fun dismiss() {
-        val update = found.value ?: return
-        found.value = null
-        settings.setDismissedUpdate(update.version)
+    /** The background worker's check: no gap, but the same switch. */
+    suspend fun checkAutomatically() {
+        if (settings.updateCheckEnabled.first()) check(manual = false)
     }
 
-    private suspend fun check(manual: Boolean): UpdateResult {
-        val update = try {
-            checker.latest(appInfo.versionName)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            return UpdateResult.Failed
+    suspend fun checkNow() = check(manual = true)
+
+    /** The tap on Update now (or Install in Settings): fetch if needed, then hand to the system. Returns at once. */
+    fun install(update: AvailableUpdate) {
+        // A download the background check already runs now belongs to the person: its progress shows.
+        (current.value as? UpdateState.Downloading)?.takeIf { !it.byTap }?.let { current.value = it.copy(byTap = true) }
+        scope.launch {
+            gate.withLock {
+                if (current.value is UpdateState.Installing) return@withLock
+                fetchAndInstall(update, installNow = true)
+            }
         }
-        settings.setLastUpdateCheckMs(clock())
-        if (update == null) return UpdateResult.UpToDate
-        if (manual || settings.dismissedUpdate.first() != update.version) found.value = update
-        return UpdateResult.Available(update)
+    }
+
+    /** Closes the "Installing" box when Android never answered: the update is offered again. */
+    fun cancelInstall() {
+        val installing = current.value as? UpdateState.Installing ?: return
+        current.value = UpdateState.Ready(installing.update, needsPermission = false)
+    }
+
+    fun postpone(update: AvailableUpdate) { postponed.value = update.version }
+
+    suspend fun skip(update: AvailableUpdate) = settings.setSkippedUpdate(update.version)
+
+    /** Closes a failure message: back to offering the update, or to nothing. */
+    fun clearFailure() {
+        val failed = current.value as? UpdateState.Failed ?: return
+        current.value = failed.update?.let { UpdateState.Available(it) } ?: UpdateState.Idle
+    }
+
+    private fun transferring() = current.value.let { it is UpdateState.Downloading || it is UpdateState.Installing }
+
+    private suspend fun check(manual: Boolean) {
+        // Looked at before waiting for the lock too: a download holds it for minutes and a check must not queue behind it.
+        if (transferring()) return
+        gate.withLock {
+            if (transferring()) return
+            val before = current.value
+            if (manual) current.value = UpdateState.Checking
+            val update = try {
+                checker.latest(appInfo.versionName)
+            } catch (e: Exception) {
+                if (e is CancellationException) {
+                    // Leaving the screen must not leave "Checking" behind, which disables the button for good.
+                    if (current.value == UpdateState.Checking) current.value = before
+                    throw e
+                }
+                if (manual) current.value = UpdateState.Failed(UNREACHABLE, null)
+                return
+            }
+            settings.setLastUpdateCheckMs(clock())
+            if (update == null) {
+                current.value = UpdateState.UpToDate
+                installer.cleanUp(null)
+                return
+            }
+            current.value = UpdateState.Available(update)
+            val ahead = !manual && update.apk != null && settings.updateDownloadInBackground.first() &&
+                settings.skippedUpdate.first() != update.version
+            if (ahead) fetchAndInstall(update, installNow = false)
+        }
+    }
+
+    private suspend fun fetchAndInstall(update: AvailableUpdate, installNow: Boolean) {
+        if (update.apk == null) return
+        val byTap = installNow
+        current.value = UpdateState.Downloading(update, 0, byTap)
+        try {
+            installer.fetch(update) { done, total ->
+                val now = current.value as? UpdateState.Downloading
+                if (total > 0) current.value = UpdateState.Downloading(update, (done * PERCENT / total).toInt().coerceIn(0, PERCENT), now?.byTap ?: byTap)
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) {
+                current.value = UpdateState.Available(update)
+                throw e
+            }
+            current.value = if (installNow) UpdateState.Failed((e as? UpdateFailure)?.message ?: DOWNLOAD_FAILED, update) else UpdateState.Available(update)
+            return
+        }
+        if (!installNow || !installer.canInstall()) {
+            current.value = UpdateState.Ready(update, needsPermission = !installer.canInstall())
+            return
+        }
+        current.value = UpdateState.Installing(update)
+        installer.commit(update)
+    }
+
+    private fun onInstallEvent(event: InstallEvent) {
+        val update = (current.value as? UpdateState.Installing)?.update ?: return
+        current.value = when (event) {
+            InstallEvent.Success -> UpdateState.Idle.also { installer.cleanUp(null) }
+            InstallEvent.Aborted, InstallEvent.NeedsVisibleApp -> UpdateState.Ready(update, needsPermission = false)
+            is InstallEvent.Failed -> UpdateState.Failed(event.message, update)
+        }
+    }
+
+    private companion object {
+        const val PERCENT = 100
     }
 }

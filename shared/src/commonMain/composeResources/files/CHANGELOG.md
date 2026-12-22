@@ -2,6 +2,13 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.21 (22 December 2026)
+**New**
+- **Update inside the app:** when a newer version is out, a pop-up offers **Update now**, **Skip** or **Later**. Update now downloads the file and hands it to Android, which asks you to confirm. Nothing installs without your tap. The first time, Android also asks you to allow installs from ChapterPlayer; switch it on and come back.
+- **Settings, About, App updates:** the check runs when the app opens and about twice a day in the background (switch it off there), and **Download app updates in the background** (off by default) gets the file ready ahead of your tap.
+- This only works between versions with the new app ID. If you still have the old app, install the new one by hand as described under 0.5.18.
+- Not checked yet: updating with no prompt on Android 12 and newer, which needs two real releases.
+
 ## 0.5.18 (14 December 2026)
 **Read this before you do anything**
 - **Do not uninstall ChapterPlayer yet.** This update installs over the app you have, so you can back everything up before moving to the new app ID in 0.5.19.

@@ -1,6 +1,8 @@
 package com.chapterplayer.di
 
 import com.chapterplayer.data.IosAppInfo
+import com.chapterplayer.data.update.ApkInstaller
+import com.chapterplayer.data.update.NoApkInstaller
 import com.chapterplayer.data.PlatformFeatures
 import com.chapterplayer.data.IosPathProvider
 import com.chapterplayer.data.bookmarks.BookmarkSyncer
@@ -94,7 +96,10 @@ val iosDownloadModule = inAppDownloadModule(
 /** Up next moves on inside a UIKit background task: nothing plays while it fetches the next book. */
 val iosUpNextModule = module { single<BackgroundWork> { UiKitBackgroundWork } }
 
-val iosModules = listOf(iosPlatformModule, iosPlaybackModule, iosDownloadModule, iosUpNextModule)
+/** The iPhone is not updated from the releases page, so nothing is fetched or installed. */
+val iosUpdateModule = module { single<ApkInstaller> { NoApkInstaller() } }
+
+val iosModules = listOf(iosPlatformModule, iosPlaybackModule, iosDownloadModule, iosUpNextModule, iosUpdateModule)
 
 /** Kept so the observer lives as long as the app (the notification centre does not keep block observers alive for us). */
 private var becameActiveObserver: NSObjectProtocol? = null

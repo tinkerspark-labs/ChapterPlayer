@@ -38,14 +38,17 @@ class AppSettingsTest {
         val first = DataStoreAppSettings(store)
         assertEquals(true, first.updateCheckEnabled.first())
         assertEquals(0L, first.lastUpdateCheckMs.first())
-        assertEquals(null, first.dismissedUpdate.first())
+        assertEquals(null, first.skippedUpdate.first())
+        assertEquals(false, first.updateDownloadInBackground.first())
         first.setUpdateCheckEnabled(false)
         first.setLastUpdateCheckMs(123L)
-        first.setDismissedUpdate("0.5.15")
+        first.setSkippedUpdate("0.5.15")
+        first.setUpdateDownloadInBackground(true)
         val second = DataStoreAppSettings(store)
         assertEquals(false, second.updateCheckEnabled.first())
         assertEquals(123L, second.lastUpdateCheckMs.first())
-        assertEquals("0.5.15", second.dismissedUpdate.first())
+        assertEquals("0.5.15", second.skippedUpdate.first())
+        assertEquals(true, second.updateDownloadInBackground.first())
     }
 
     @Test

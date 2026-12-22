@@ -1,5 +1,7 @@
 package com.chapterplayer.di
 
+import com.chapterplayer.data.update.AndroidApkInstaller
+import com.chapterplayer.data.update.ApkInstaller
 import com.chapterplayer.domain.update.androidFeatures
 import android.os.Build
 import android.content.Context
@@ -198,6 +200,8 @@ val deviceModule = module {
     // What playback did, kept on disk across restarts, and Android's own reasons for ending the app (R36).
     single<PlaybackJournal> { FilePlaybackJournal(journalFile(androidContext())) }
     single<ExitReasons> { AndroidExitReasons(androidContext()) }
+    // Fetches and installs an update's APK (the check itself is shared); the result receiver and the update worker use it.
+    single { AndroidApkInstaller(androidContext(), get(DownloadClientQualifier)) } bind ApkInstaller::class
     // Android has every feature (iOS: browsing only for now).
     single { androidFeatures(installerOf(androidContext()), androidContext().packageName) }
 }
