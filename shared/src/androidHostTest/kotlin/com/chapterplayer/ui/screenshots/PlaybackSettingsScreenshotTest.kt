@@ -15,7 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Screenshot test of Settings, Playback (review R26): the skip lengths, rewind, sleep timer and sound options, dark and light and at font scale 2.0. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h1750dp-mdpi")
+@Config(qualifiers = "w360dp-h1000dp-mdpi")
 class PlaybackSettingsScreenshotTest {
 
     @get:Rule
@@ -23,7 +23,7 @@ class PlaybackSettingsScreenshotTest {
 
     @Test fun dark() = shot("settings_playback_dark", ThemeMode.DARK, 1.0f)
     @Test fun light() = shot("settings_playback_light", ThemeMode.LIGHT, 1.0f)
-    @Test @Config(qualifiers = "w360dp-h3300dp-mdpi") fun scale200() = shot("settings_playback_200", ThemeMode.DARK, 2.0f)
+    @Test @Config(qualifiers = "w360dp-h2200dp-mdpi") fun scale200() = shot("settings_playback_200", ThemeMode.DARK, 2.0f)
 
     private fun shot(name: String, theme: ThemeMode, fontScale: Float) {
         compose.setContent {

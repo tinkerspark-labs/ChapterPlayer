@@ -1,5 +1,6 @@
 package com.chapterplayer.data.playback
 
+import app.tinkerspark.accessgate.AccessGateException
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.domain.plex.plexAddressesOf
@@ -93,6 +94,7 @@ private val OWN_START_MESSAGES = setOf(
  */
 internal fun safeStartMessage(failure: Throwable): String = when {
     failure is com.chapterplayer.data.auth.SignInRequiredException -> SIGN_IN_AGAIN_TEXT
+    failure is AccessGateException -> failure.answer.text
     failure is com.chapterplayer.data.remote.HttpStatusException -> when (failure.status.value) {
         401, 403 -> SIGN_IN_AGAIN_TEXT
         404 -> "This book is no longer on the server"

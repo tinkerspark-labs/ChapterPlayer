@@ -58,6 +58,7 @@ fun headerPlayerModule(
             onPlexRefused = { refused -> blankRefusedPlexToken(servers, refused) },
             jellyfinHeader = jellyfinStreamHeader(get(), get()),
             onJellyfinRefused = { refused -> blankRefusedPlexToken(servers, refused) },
+            accessTokens = get(),
         )
     }
     single<PlaybackController> {

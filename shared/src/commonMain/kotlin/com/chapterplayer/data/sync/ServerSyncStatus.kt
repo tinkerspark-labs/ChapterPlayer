@@ -1,5 +1,6 @@
 package com.chapterplayer.data.sync
 
+import app.tinkerspark.accessgate.accessGate
 import com.chapterplayer.data.auth.SignInRequiredException
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
@@ -71,6 +72,7 @@ fun serverSyncStatus(server: ServerConfig, record: ServerStatusRecord, bookCount
  */
 fun syncFailureReason(error: Throwable, baseUrl: String = ""): String {
     if (error is SignInRequiredException) return "Sign in again in Settings"
+    error.accessGate?.let { return it.answer.text }
     val problem = classifyConnectionError(error)
     if (problem.kind == ProblemKind.UNKNOWN_HOST && hostOf(baseUrl).endsWith(".plex.direct")) {
         return "Could not resolve the plex.direct name; this network may block it"

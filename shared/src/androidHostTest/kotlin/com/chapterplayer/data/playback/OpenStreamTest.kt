@@ -1,5 +1,8 @@
 package com.chapterplayer.data.playback
 
+import app.tinkerspark.accessgate.AccessGateException
+import app.tinkerspark.accessgate.GateAnswer
+import app.tinkerspark.accessgate.originOf
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.remote.HttpStatusException
@@ -140,6 +143,19 @@ class OpenStreamTest {
         assertFalse(sameHost("http://a.test/x", "https://a.test/x"))
         assertFalse(sameHost("http://a.test:1/x", "http://a.test:2/x"))
         assertFalse(sameHost("http://a.test/x", "http://a.test.evil/x"))
+    }
+
+    @Test
+    fun `a wrapped Cloudflare refusal reads as Cloudflare in the player`() {
+        val refused = AccessGateException(GateAnswer.LOGIN, originOf("https://books.example.com")!!)
+        // Media3 wraps it, and across the session connection only class names and messages are certain to arrive.
+        val chain = listOf(
+            ErrorLink("androidx.media3.common.PlaybackException", "Source error"),
+            ErrorLink("androidx.media3.datasource.HttpDataSource\$HttpDataSourceException", null),
+            ErrorLink("a.b", "Unexpected a: ${refused.message}"),
+        )
+        assertEquals(GateAnswer.LOGIN.text, describeError(2000, chain))
+        assertEquals(GateAnswer.LOGIN.text, safeStartMessage(refused))
     }
 
     @Test

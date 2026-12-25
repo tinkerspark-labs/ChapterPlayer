@@ -1,6 +1,8 @@
 package com.chapterplayer.testing
 
 import com.chapterplayer.domain.playback.RewindOnResume
+import com.chapterplayer.domain.playback.Equaliser
+import com.chapterplayer.domain.playback.LevelVolume
 import com.chapterplayer.domain.playback.VolumeBoost
 import com.chapterplayer.data.settings.AppFont
 import com.chapterplayer.data.settings.AppSettings
@@ -105,6 +107,12 @@ class FakeAppSettings(
     val boost = MutableStateFlow(VolumeBoost.OFF)
     override val volumeBoost: Flow<VolumeBoost> = boost
     override suspend fun setVolumeBoost(boost: VolumeBoost) { this.boost.value = boost }
+    val level = MutableStateFlow(LevelVolume.OFF)
+    override val levelVolume: Flow<LevelVolume> = level
+    override suspend fun setLevelVolume(level: LevelVolume) { this.level.value = level }
+    val preset = MutableStateFlow(Equaliser.OFF)
+    override val equaliser: Flow<Equaliser> = preset
+    override suspend fun setEqualiser(preset: Equaliser) { this.preset.value = preset }
     val autoNext = MutableStateFlow(com.chapterplayer.domain.downloads.AutoDownloadNext.OFF)
     override val autoDownloadNext: Flow<com.chapterplayer.domain.downloads.AutoDownloadNext> = autoNext
     override suspend fun setAutoDownloadNext(choice: com.chapterplayer.domain.downloads.AutoDownloadNext) { autoNext.value = choice }

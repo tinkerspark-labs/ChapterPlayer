@@ -6,7 +6,10 @@ import androidx.compose.ui.test.onRoot
 import com.chapterplayer.data.settings.ThemeMode
 import com.chapterplayer.domain.plex.PlexCandidate
 import com.chapterplayer.domain.plex.PlexConnectionKind
+import app.tinkerspark.accessgate.originOf
 import com.chapterplayer.ui.settings.AbsAddSection
+import com.chapterplayer.ui.settings.AccessPrompt
+import com.chapterplayer.ui.settings.AccessTokenSection
 import com.chapterplayer.ui.settings.AbsSetupState
 import com.chapterplayer.ui.settings.AbsStep
 import com.chapterplayer.ui.settings.JellyfinAddSection
@@ -74,6 +77,20 @@ class AddServerScreenshotTest {
     @Test fun plexCheckingDark() = shot("add_plex_checking", ThemeMode.DARK, 1.0f) { plex(plexChecking) }
     @Test fun plexConnectedDark() = shot("add_plex_connected", ThemeMode.DARK, 1.0f) { plex(plexConnected) }
     @Test @Config(qualifiers = "w360dp-h1500dp-mdpi") fun plexConnectedScale200() = shot("add_plex_connected_200", ThemeMode.DARK, 2.0f) { plex(plexConnected) }
+
+    private val prompt = AccessPrompt(
+        originOf("https://books.example.test")!!, clientId = "made-up.access", clientSecret = "made-up",
+        error = "Cloudflare refused that token. Check the Client ID and Client Secret.",
+    )
+
+    @Test fun accessPromptDark() = shot("add_access_prompt", ThemeMode.DARK, 1.0f) { access(prompt, canManage = false) }
+    @Test @Config(qualifiers = "w360dp-h1500dp-mdpi") fun accessPromptScale200() =
+        shot("add_access_prompt_200", ThemeMode.DARK, 2.0f) { access(prompt, canManage = false) }
+    @Test fun accessSavedLight() = shot("add_access_saved_light", ThemeMode.LIGHT, 1.0f) { access(null, canManage = true) }
+
+    @Composable
+    private fun access(prompt: AccessPrompt?, canManage: Boolean) =
+        AccessTokenSection(prompt, canManage, saved = canManage, {}, {}, {}, {}, {})
 
     @Composable
     private fun plex(state: ServerSetupUiState) = PlexAuthSection(state, {}, {})

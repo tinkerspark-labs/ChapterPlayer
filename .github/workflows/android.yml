@@ -63,7 +63,7 @@ jobs:
         # verifyRoborazziAndroidHostTest runs every host test AND fails when a screenshot differs from its golden (R2). The tests
         # compare with a small per-pixel tolerance (FontCardScreenshotTest.SCREENSHOT_OPTIONS) because Windows and Linux draw
         # glyph edges a hair differently. A failed run uploads the images (see the test-reports step below).
-        run: ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :shared:verifyRoborazziAndroidHostTest --stacktrace
+        run: ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :shared:verifyRoborazziAndroidHostTest :access-gate:testAndroidHostTest --stacktrace
 
       - name: Static analysis (detekt)
         # Cheap, so it runs before the long release build. New findings fail; today's are in config/detekt/baseline.xml (review R14).
@@ -212,7 +212,7 @@ jobs:
       - name: Run the shared tests on the iOS simulator
         # commonTest (the pure rules and the iOS stand-ins) on Kotlin/Native. The Kotlin plugin picks Xcode's default
         # test simulator and boots it. The same tests also run on the JVM in the build job (testAndroidHostTest).
-        run: ./gradlew :shared:iosSimulatorArm64Test --stacktrace
+        run: ./gradlew :shared:iosSimulatorArm64Test :access-gate:iosSimulatorArm64Test --stacktrace
 
       - name: Generate the Xcode project
         run: |

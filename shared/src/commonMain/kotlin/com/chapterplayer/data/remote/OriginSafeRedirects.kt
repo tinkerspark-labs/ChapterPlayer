@@ -1,5 +1,9 @@
 package com.chapterplayer.data.remote
 
+import app.tinkerspark.accessgate.AccessTokens
+import app.tinkerspark.accessgate.CLIENT_ID_HEADER
+import app.tinkerspark.accessgate.CLIENT_SECRET_HEADER
+import app.tinkerspark.accessgate.passAccessGate
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
@@ -17,7 +21,7 @@ internal const val MAX_REDIRECTS = 5
 private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 
 /** The headers that carry a server's credentials; they are only ever sent to the server they belong to. */
-private val CREDENTIAL_HEADERS = listOf(HttpHeaders.Authorization, "X-Plex-Token")
+private val CREDENTIAL_HEADERS = listOf(HttpHeaders.Authorization, "X-Plex-Token", CLIENT_ID_HEADER, CLIENT_SECRET_HEADER)
 
 /** Same scheme, host and port: the token of one may go to the other. */
 internal fun sameOrigin(a: Url, b: Url): Boolean =
@@ -55,5 +59,8 @@ internal fun HttpClient.followRedirectsKeepingCredentialsAtHome(): HttpClient = 
 }
 
 /** The client covers load with: the platform engine, with redirects followed by [followRedirectsKeepingCredentialsAtHome]. */
-internal fun createImageHttpClient(): HttpClient =
-    HttpClient(createHttpEngine()) { followRedirects = false }.followRedirectsKeepingCredentialsAtHome()
+internal fun createImageHttpClient(access: AccessTokens): HttpClient =
+    HttpClient(createHttpEngine()) { followRedirects = false }
+        .followRedirectsKeepingCredentialsAtHome()
+        // After the redirect follower, so it runs on every hop.
+        .passAccessGate(access)

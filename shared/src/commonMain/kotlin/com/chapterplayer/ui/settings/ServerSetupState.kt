@@ -63,7 +63,11 @@ data class ServerSetupUiState(
     val abs: AbsSetupState = AbsSetupState(),
 
     // Jellyfin add flow and Sign in again
-    val jellyfin: JellyfinSetupState = JellyfinSetupState()
+    val jellyfin: JellyfinSetupState = JellyfinSetupState(),
+
+    /** Cloudflare Access: the token being asked for, and in edit mode whether one is saved. */
+    val accessPrompt: AccessPrompt? = null,
+    val accessSaved: Boolean = false,
 ) {
     /** Left out so a token can never reach a log. */
     override fun toString() = "ServerSetupUiState(source=$source, name=$name, baseUrl=$baseUrl)"

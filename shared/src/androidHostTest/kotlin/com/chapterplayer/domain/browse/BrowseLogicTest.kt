@@ -259,6 +259,15 @@ class BrowseLogicTest {
     }
 
     @Test
+    fun `a box set is ordered by the first book it holds`() {
+        val groups = groupBySeries(listOf(
+            item(book("four", series = "Saga", sequence = "4")), item(book("box", series = "Saga", sequence = "1-3")),
+            item(book("prequel", series = "Saga", sequence = "0.5")),
+        ))
+        assertEquals(listOf("prequel", "box", "four"), ids(groups[0].items))
+    }
+
+    @Test
     fun `series books with equal sequence are ordered by title`() {
         val groups = groupBySeries(listOf(
             item(book("1", title = "Beta", series = "Saga", sequence = "1")), item(book("2", title = "Alpha", series = "Saga", sequence = "1")),

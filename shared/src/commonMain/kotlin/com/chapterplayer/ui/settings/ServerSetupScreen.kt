@@ -332,6 +332,17 @@ fun ServerSetupScreen(
                 }
             }
 
+            if (!inLibraryStep) AccessTokenSection(
+                prompt = uiState.accessPrompt,
+                canManage = serverId != null,
+                saved = uiState.accessSaved,
+                onClientIdChanged = viewModel::onAccessClientIdChanged,
+                onClientSecretChanged = viewModel::onAccessClientSecretChanged,
+                onSubmit = viewModel::onAccessSubmit,
+                onAdd = viewModel::onAccessAdd,
+                onRemove = viewModel::onAccessRemove,
+            )
+
             // Error message
             val errorMsg = uiState.saveError ?: uiState.plexOAuthError
             if (!isAbsAdd && !isJellyfinAdd && errorMsg != null) {

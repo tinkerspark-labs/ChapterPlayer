@@ -1,5 +1,10 @@
 package com.chapterplayer.data.playback
 
+import app.tinkerspark.accessgate.AccessTokens
+import app.tinkerspark.accessgate.CLIENT_ID_HEADER
+import app.tinkerspark.accessgate.CLIENT_SECRET_HEADER
+import app.tinkerspark.accessgate.accessGate
+import app.tinkerspark.accessgate.originOf
 import com.chapterplayer.data.auth.SignInRequiredException
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
@@ -137,6 +142,8 @@ class StreamAuthorizer(
     private val onPlexRefused: suspend (ServerConfig) -> Unit = {},
     private val jellyfinHeader: suspend (ServerConfig) -> String = { error("No Jellyfin header") },
     private val onJellyfinRefused: suspend (ServerConfig) -> Unit = onPlexRefused,
+    /** Cloudflare Access: a player that takes fixed headers (iOS) needs its token among them. */
+    private val accessTokens: AccessTokens? = null,
 ) {
 
     /**
@@ -151,8 +158,10 @@ class StreamAuthorizer(
         }
         return try {
             val server = streamServerFor(url, servers.observeAll().first())
-            if (server == null) {
-                StreamHeaders.None.also { requireOk(check(url, null)) }
+            val headers = if (server == null) {
+                // With a token the check counts as carrying one, so a redirect off its origin is refused.
+                val access = withAccess(url, StreamHeaders.None)
+                StreamHeaders.None.also { requireOk(check(url, access.takeUnless { it.isEmpty })) }
             } else {
                 when (server.source) {
                     ServerSource.PLEX -> plex(server, url)
@@ -160,6 +169,7 @@ class StreamAuthorizer(
                     ServerSource.ABS -> abs(server, url)
                 }
             }
+            withAccess(url, headers)
         } catch (e: CancellationException) {
             throw e
         } catch (e: PlaybackStartException) {
@@ -171,6 +181,14 @@ class StreamAuthorizer(
         } catch (e: Exception) {
             throw PlaybackStartException(safeStartMessage(e))
         }
+    }
+
+    private suspend fun withAccess(url: String, headers: StreamHeaders): StreamHeaders {
+        val origin = originOf(url)?.takeIf { it.scheme == "https" } ?: return headers
+        val token = accessTokens?.tokenFor(origin) ?: return headers
+        return StreamHeaders(
+            headers.values + mapOf(CLIENT_ID_HEADER to token.clientId, CLIENT_SECRET_HEADER to token.clientSecret)
+        )
     }
 
     private suspend fun plex(server: ServerConfig, url: String): StreamHeaders {
@@ -200,12 +218,13 @@ class StreamAuthorizer(
      */
     suspend fun currentHeaders(url: String): StreamHeaders? = try {
         val server = streamServerFor(url, servers.observeAll().first())
-        when (server?.source) {
+        val headers = when (server?.source) {
             null -> null
             ServerSource.PLEX -> StreamHeaders(mapOf(PLEX_TOKEN_HEADER to server.token))
             ServerSource.JELLYFIN -> StreamHeaders(mapOf(HttpHeaders.Authorization to jellyfinHeader(server)))
             ServerSource.ABS -> authorizer.authorized(server) { bearer -> StreamHeaders(mapOf(HttpHeaders.Authorization to bearer)) }
         }
+        headers?.let { withAccess(url, it) }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -238,7 +257,8 @@ class StreamAuthorizer(
                 }.execute { response -> response.status.value to response.headers[HttpHeaders.Location] }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e.accessGate != null) throw e
                 return StreamCheck.UNREACHABLE
             }
             when (val step = streamStep(status, location, current, hop, withToken = headers != null && !headers.isEmpty)) {

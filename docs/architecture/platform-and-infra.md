@@ -12,6 +12,14 @@ Keep it current when this area changes.
 - App preferences (theme, library layout, car resume) live in `AppSettings`.
 - Tests that write to a DataStore use `InMemoryPreferencesDataStore`, because DataStore cannot rewrite its file on Windows
 
+## Cloudflare Access
+
+- Module `access-gate/` (no ChapterPlayer types, reusable): `Origin`, `AccessToken`, `AccessTokens`, `passAccessGate` (Ktor) and `AccessGateInterceptor` (OkHttp). It adds `CF-Access-Client-Id` and `CF-Access-Client-Secret` over https only, to the token's own origin only, on every redirect hop.
+- A Cloudflare answer is told apart before any sign-in handling (`gateAnswer`: redirect to `*.cloudflareaccess.com` = token needed or refused; 401 or 403 with `Cf-Access-Aud` = token needed or refused; other 403 with `cf-mitigated`, or `Server: cloudflare` with HTML = blocked) and thrown as `AccessGateException`, so it never signs a server out.
+- The `Cf-Access-Aud` rule comes from a real application with a Service Auth policy (15 Dec 2026, `docs/DEVICE_CHECKS.md`); the others are not checked against one.
+- `AccessTokenStore` keeps the tokens by origin in the `CredentialStore` (`access:<origin>`, listed in `access:index`); deleting a server removes those no other server uses.
+- Every HTTP path takes the tokens: the API clients (`HttpClientFactory`), covers, downloads, the Media3 data source and the iOS player (`StreamAuthorizer`, fixed headers; how AVPlayer treats a redirect is unverified).
+
 ## Dependency injection
 
 - Dependency injection is Koin (Classic DSL).

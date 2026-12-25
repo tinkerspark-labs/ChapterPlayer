@@ -1,5 +1,6 @@
 package com.chapterplayer.di
 
+import app.tinkerspark.accessgate.AccessTokens
 import com.chapterplayer.data.IosAppInfo
 import com.chapterplayer.data.update.ApkInstaller
 import com.chapterplayer.data.update.NoApkInstaller
@@ -124,7 +125,7 @@ fun initKoin() = initKoin(iosModules) { koin -> startAppWide(koin) }
 private fun startAppWide(koin: Koin) {
     val scope = koin.get<CoroutineScope>(AppScopeQualifier)
     val network = koin.get<ConnectivityMonitor>().currentNetwork
-    installCoverImageLoader(koin.get<PlexImageServers>())
+    installCoverImageLoader(koin.get<PlexImageServers>(), koin.get<AccessTokens>())
     koin.get<PlaybackController>()
     // Built here, on the main thread (UIKit state); it registers the continued processing task before launch ends.
     (koin.get<DownloadScheduler>() as? IosDownloadScheduler)?.start()

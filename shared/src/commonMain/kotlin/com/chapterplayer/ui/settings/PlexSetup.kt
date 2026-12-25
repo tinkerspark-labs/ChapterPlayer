@@ -1,5 +1,7 @@
 package com.chapterplayer.ui.settings
 
+import app.tinkerspark.accessgate.originOf
+import com.chapterplayer.domain.plex.ProblemKind
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.remote.plex.PlexTvApiService
@@ -36,6 +38,7 @@ internal class PlexSetupHandler(
     private val plexProbe: PlexConnectionProbe?,
     private val work: CoroutineDispatcher,
     private val uiState: MutableStateFlow<ServerSetupUiState>,
+    private val access: AccessTokenHandler,
 ) {
     private var pollingJob: Job? = null
 
@@ -190,6 +193,11 @@ internal class PlexSetupHandler(
                 plexProbeFailures = pick.failures,
                 plexConnectionNote = connectionNote(pick)
             )
+            // Nothing answered and Cloudflare stood in front of one address: ask for its token, then try again.
+            pick.failures.takeIf { pick.winner == null }
+                ?.firstOrNull { it.problem.kind == ProblemKind.ACCESS_GATE }
+                ?.let { originOf(it.candidate.uri) }
+                ?.let { origin -> access.ask(origin) { onServerSelected(server) } }
         }
     }
 

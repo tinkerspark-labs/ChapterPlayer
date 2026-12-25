@@ -20,4 +20,10 @@ class StoreInstallTest {
             assertSame(PlatformFeatures.Full, androidFeatures(installer, "com.chapterplayer"))
         }
     }
+
+    @Test
+    fun `a phone without the sound effects is not offered them`() {
+        assertEquals(false, androidFeatures(null, "com.chapterplayer", soundEffects = false).soundEffects)
+        assertEquals(true, androidFeatures(null, "com.chapterplayer").soundEffects)
+    }
 }

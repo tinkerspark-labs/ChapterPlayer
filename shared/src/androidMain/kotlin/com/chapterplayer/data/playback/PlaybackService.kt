@@ -1,6 +1,7 @@
 package com.chapterplayer.data.playback
 
 import com.chapterplayer.shared.R
+import app.tinkerspark.accessgate.AccessTokens
 import android.content.pm.ApplicationInfo
 import android.app.PendingIntent
 import android.content.Intent
@@ -76,7 +77,7 @@ class PlaybackService : MediaLibraryService(), KoinComponent {
     private var session: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var pausedStopJob: Job? = null
-    private var volumeBooster: VolumeBooster? = null
+    private var soundEffects: SoundEffects? = null
     private val idleStop = IdleStopPolicy()
     private val playbackController: PlaybackController by inject()
     private val journal: PlaybackJournal by inject()
@@ -94,7 +95,7 @@ class PlaybackService : MediaLibraryService(), KoinComponent {
                     DefaultDataSource.Factory(
                         this,
                         AuthorizingDataSourceFactory(
-                            get<ServerRepository>(), get<AbsAuthorizer>(),
+                            get<ServerRepository>(), get<AbsAuthorizer>(), get<AccessTokens>(),
                             jellyfinHeader = jellyfinStreamHeader(get(), get()),
                             onJellyfinRefused = { refused -> blankRefusedPlexToken(get(), refused) },
                         )
@@ -114,12 +115,12 @@ class PlaybackService : MediaLibraryService(), KoinComponent {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player = exo
-        // Volume boost follows its setting while the player's audio session lasts.
-        val booster = VolumeBooster { journal.add(it) }
-        volumeBooster = booster
-        booster.setSession(exo.audioSessionId)
+        // The sound settings are followed while the player's audio session lasts.
+        val effects = SoundEffects { journal.add(it) }
+        soundEffects = effects
+        effects.setSession(exo.audioSessionId)
         exo.addListener(object : Player.Listener {
-            override fun onAudioSessionIdChanged(audioSessionId: Int) = booster.setSession(audioSessionId)
+            override fun onAudioSessionIdChanged(audioSessionId: Int) = effects.setSession(audioSessionId)
         })
         // Android 15: audio focus only for the top app or a foreground service. A Play from a widget or the car can be
         // refused focus before Media3 starts the foreground service; that reads as a focus loss before any sound and is
@@ -227,7 +228,9 @@ class PlaybackService : MediaLibraryService(), KoinComponent {
             }
         }
         followSetting(skipSettings.skipSilence) { exo.skipSilenceEnabled = it }
-        followSetting(skipSettings.volumeBoost) { volumeBooster?.setBoost(it) }
+        followSetting(skipSettings.volumeBoost) { soundEffects?.setBoost(it) }
+        followSetting(skipSettings.levelVolume) { soundEffects?.setLevel(it) }
+        followSetting(skipSettings.equaliser) { soundEffects?.setEqualiser(it) }
         followSetting(skipSettings.rewindOnResume) { sessionPlayer.rewindLevel = it }
     }
 
@@ -325,8 +328,8 @@ class PlaybackService : MediaLibraryService(), KoinComponent {
         clearListener()
         endSession()
         scope.cancel()
-        volumeBooster?.release()
-        volumeBooster = null
+        soundEffects?.release()
+        soundEffects = null
         session?.release()
         session = null
         player?.release()

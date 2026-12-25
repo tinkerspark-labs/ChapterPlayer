@@ -1,7 +1,10 @@
 package com.chapterplayer.ui.details
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performClick
 import com.chapterplayer.data.settings.ThemeMode
 import com.chapterplayer.ui.screenshots.ScreenshotFrame
@@ -55,5 +58,20 @@ class MergeWithSheetTest {
         show { chosen = it }
         compose.onNodeWithText("Another Story").performClick()
         assertEquals("q1", chosen)
+    }
+
+    @Test
+    fun `typing keeps its text while the list is still catching up`() {
+        val typed = mutableListOf<String>()
+        val actions = SourceActions(
+            onSourceChosen = {}, onSourceSheetDismissed = {}, onNotSameBook = {}, onMergeWith = {},
+            onMergeQueryChanged = { typed += it }, onMergeCandidateChosen = {}, onMergeSheetDismissed = {},
+        )
+        // The sheet's query stays "" like a state that has not caught up with the keys yet.
+        compose.setContent { ScreenshotFrame(ThemeMode.DARK, 1.0f, padded = false) { MergeWithSheet(sheet, actions) } }
+        compose.onNode(hasSetTextAction()).performTextInput("hail")
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertTextContains("hail")
+        assertEquals("hail", typed.last())
     }
 }

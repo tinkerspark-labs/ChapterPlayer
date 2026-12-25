@@ -2,6 +2,13 @@
 
 package com.chapterplayer.ui.settings
 
+import com.chapterplayer.data.security.AccessTokenStore
+import com.chapterplayer.data.sync.ServerStatusRecord
+import com.chapterplayer.domain.plex.ProblemKind
+import app.tinkerspark.accessgate.originOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chapterplayer.data.auth.AbsSignInPort
@@ -45,14 +52,53 @@ class ServerSetupViewModel(
     jellyfinSignIn: JellyfinSignInPort? = null,
     /** Keeps a Jellyfin server's own id for the identity check on Sign in again and on an address change. */
     private val statusStore: ServerStatusStore = NoServerStatusStore,
+    /** Cloudflare Access tokens; null asks for none. */
+    accessTokens: AccessTokenStore? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ServerSetupUiState(plexClientId = plexClientIdentifier.value))
     val uiState: StateFlow<ServerSetupUiState> = _uiState
 
-    private val absHandler = AbsSetupHandler(viewModelScope, absSignIn, serverRepository, _uiState)
-    private val jellyfinHandler = JellyfinSetupHandler(viewModelScope, jellyfinSignIn, serverRepository, statusStore, _uiState)
-    private val plexHandler = PlexSetupHandler(viewModelScope, plexTvApiService, plexConnections, plexProbe, work, _uiState)
+    private val probe = plexProbe
+    /** A Plex server being edited: every address plex.tv listed for it, and the machine that should answer. */
+    private var plexRecord = ServerStatusRecord()
+
+    private val access = AccessTokenHandler(viewModelScope, accessTokens, _uiState)
+    private val absHandler = AbsSetupHandler(viewModelScope, absSignIn, serverRepository, _uiState, access)
+    private val jellyfinHandler =
+        JellyfinSetupHandler(viewModelScope, jellyfinSignIn, serverRepository, statusStore, _uiState, access)
+    private val plexHandler =
+        PlexSetupHandler(viewModelScope, plexTvApiService, plexConnections, plexProbe, work, _uiState, access)
+
+    // ── Cloudflare Access ───────────────────────────────────────────────────
+
+    fun onAccessClientIdChanged(value: String) = access.onClientIdChanged(value)
+    fun onAccessClientSecretChanged(value: String) = access.onClientSecretChanged(value)
+    fun onAccessSubmit() = access.submit()
+    fun onAccessRemove() = access.remove(accessAddresses())
+
+    fun onAccessAdd() {
+        val state = _uiState.value
+        if (state.source != ServerSource.PLEX) return access.add(state.baseUrl)
+        viewModelScope.launch {
+            val https = accessAddresses().filter { originOf(it)?.scheme == "https" }
+            val address = access.savedAmong(https)
+                ?: gatedAmong(https)
+                ?: https.firstOrNull { ".plex.direct" !in it }
+                ?: state.baseUrl
+            access.add(address)
+        }
+    }
+
+    private fun accessAddresses(): List<String> =
+        listOf(_uiState.value.baseUrl) + plexRecord.candidates.map { it.uri }
+
+    private suspend fun gatedAmong(addresses: List<String>): String? {
+        val tries = probe ?: return null
+        return coroutineScope {
+            addresses.map { uri -> async { uri to tries.probe(uri, plexRecord.machineId) } }.awaitAll()
+        }.firstOrNull { it.second?.kind == ProblemKind.ACCESS_GATE }?.first
+    }
 
     // ── Audiobookshelf add flow ──────────────────────────────────────────────
 
@@ -66,7 +112,10 @@ class ServerSetupViewModel(
     fun onAbsSave() = absHandler.save()
     fun onAbsBack() = absHandler.onBack()
     fun onAbsSignInAgain(serverId: String) = absHandler.signInAgain(serverId)
-    fun onAbsSecretsDiscarded() = absHandler.clearSecrets()
+    fun onAbsSecretsDiscarded() {
+        absHandler.clearSecrets()
+        access.clear()
+    }
 
     // ── Jellyfin add flow and Sign in again ─────────────────────────────────
 
@@ -94,6 +143,7 @@ class ServerSetupViewModel(
     fun loadServer(serverId: String) {
         viewModelScope.launch {
             val config = serverRepository.getById(serverId) ?: return@launch
+            plexRecord = if (config.source == ServerSource.PLEX) statusStore.get(serverId) else ServerStatusRecord()
             _uiState.value = ServerSetupUiState(
                 name = config.name,
                 source = config.source,
@@ -103,6 +153,7 @@ class ServerSetupViewModel(
                 libraryId = config.libraryId ?: "",
                 plexClientId = plexClientIdentifier.value
             )
+            access.load(accessAddresses())
         }
     }
 
@@ -117,6 +168,7 @@ class ServerSetupViewModel(
         if (source != ServerSource.PLEX) cancelPlexOAuth()
         absHandler.clearSecrets()
         jellyfinHandler.clearSecrets()
+        access.clear()
         if (source == ServerSource.JELLYFIN) jellyfinHandler.startAdd()
         _uiState.value = _uiState.value.copy(
             source = source,

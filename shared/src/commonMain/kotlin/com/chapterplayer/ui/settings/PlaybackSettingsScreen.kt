@@ -1,33 +1,22 @@
 package com.chapterplayer.ui.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chapterplayer.domain.playback.RewindOnResume
 import com.chapterplayer.ui.components.LocalPlatformFeatures
 import com.chapterplayer.domain.playback.SKIP_BACK_CHOICES_SEC
 import com.chapterplayer.domain.playback.SKIP_FORWARD_CHOICES_SEC
+import com.chapterplayer.domain.playback.Equaliser
+import com.chapterplayer.domain.playback.LevelVolume
 import com.chapterplayer.domain.playback.VolumeBoost
-import com.chapterplayer.ui.theme.AmberGold
-import com.chapterplayer.ui.theme.SurfaceElevated
 import com.chapterplayer.ui.theme.TextSecondary
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -41,6 +30,8 @@ fun PlaybackSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = ko
     val fade by viewModel.sleepFadeOut.collectAsStateWithLifecycle()
     val silence by viewModel.skipSilence.collectAsStateWithLifecycle()
     val boost by viewModel.volumeBoost.collectAsStateWithLifecycle()
+    val level by viewModel.levelVolume.collectAsStateWithLifecycle()
+    val equaliser by viewModel.equaliser.collectAsStateWithLifecycle()
     PlaybackSettingsContent(
         back, forward, viewModel::setSkipBackSeconds, viewModel::setSkipForwardSeconds, onBack,
         rewind = rewind, onSelectRewind = viewModel::setRewindOnResume,
@@ -49,6 +40,9 @@ fun PlaybackSettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = ko
         skipSilence = silence, onSkipSilence = viewModel::setSkipSilence,
         volumeBoost = boost, onSelectVolumeBoost = viewModel::setVolumeBoost,
         showListeningOptions = LocalPlatformFeatures.current.listeningOptions,
+        levelVolume = level, onSelectLevelVolume = viewModel::setLevelVolume,
+        equaliser = equaliser, onSelectEqualiser = viewModel::setEqualiser,
+        showSoundEffects = LocalPlatformFeatures.current.soundEffects,
     )
 }
 
@@ -71,13 +65,16 @@ internal fun PlaybackSettingsContent(
     volumeBoost: VolumeBoost = VolumeBoost.OFF,
     onSelectVolumeBoost: (VolumeBoost) -> Unit = {},
     showListeningOptions: Boolean = true,
+    levelVolume: LevelVolume = LevelVolume.OFF,
+    onSelectLevelVolume: (LevelVolume) -> Unit = {},
+    equaliser: Equaliser = Equaliser.OFF,
+    onSelectEqualiser: (Equaliser) -> Unit = {},
+    showSoundEffects: Boolean = true,
 ) {
     SettingsPage(title = "Playback", onBack = onNavigateUp) {
-        SectionTitle("Skip back")
-        SecondsChoiceCard(SKIP_BACK_CHOICES_SEC, backSec, onSelectBack)
-        Spacer(Modifier.height(16.dp))
-        SectionTitle("Skip forward")
-        SecondsChoiceCard(SKIP_FORWARD_CHOICES_SEC, forwardSec, onSelectForward)
+        PlainChoiceRow("Skip back", SKIP_BACK_CHOICES_SEC, backSec, { "$it seconds" }, onSelectBack)
+        Spacer(Modifier.height(8.dp))
+        PlainChoiceRow("Skip forward", SKIP_FORWARD_CHOICES_SEC, forwardSec, { "$it seconds" }, onSelectForward)
         Text(
             "Used by the player, the notification, the widgets, the car and the headset buttons.",
             style = MaterialTheme.typography.bodySmall,
@@ -86,13 +83,10 @@ internal fun PlaybackSettingsContent(
         )
         if (showListeningOptions) {
             Spacer(Modifier.height(16.dp))
-            SectionTitle("Rewind when you resume")
-            ChoiceCard(RewindOnResume.entries, rewind, ::rewindLabel, onSelectRewind)
-            Text(
-                "Steps back a little when you press Play after a pause, so you hear the last words again. The longer the pause, the further it goes.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-                modifier = Modifier.padding(top = 8.dp, start = 8.dp)
+            PlainChoiceRow(
+                "Rewind when you resume", RewindOnResume.entries, rewind, ::rewindLabel, onSelectRewind,
+                note = "Steps back a little when you press Play after a pause, so you hear the last words again. " +
+                    "The longer the pause, the further it goes.",
             )
             Spacer(Modifier.height(16.dp))
             SectionTitle("Sleep timer")
@@ -117,14 +111,19 @@ internal fun PlaybackSettingsContent(
                 checked = skipSilence,
                 onChange = onSkipSilence,
             )
+            if (showSoundEffects) {
+                Spacer(Modifier.height(8.dp))
+                PlainChoiceRow(
+                    "Level volume", LevelVolume.entries, levelVolume, { it.label }, onSelectLevelVolume,
+                    note = "Brings quiet speech and loud passages closer together.",
+                )
+                Spacer(Modifier.height(8.dp))
+                PlainChoiceRow("Equaliser", Equaliser.entries, equaliser, { it.label }, onSelectEqualiser)
+            }
             Spacer(Modifier.height(8.dp))
-            SectionTitle("Volume boost")
-            ChoiceCard(VolumeBoost.entries, volumeBoost, { it.label }, onSelectVolumeBoost)
-            Text(
-                "Plays louder than the file, which helps quiet recordings in a noisy car. Loud passages can distort.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-                modifier = Modifier.padding(top = 8.dp, start = 8.dp)
+            PlainChoiceRow(
+                "Volume boost", VolumeBoost.entries, volumeBoost, { it.label }, onSelectVolumeBoost,
+                note = "Plays louder than the file, which helps quiet recordings in a noisy car. Loud passages can distort.",
             )
         }
     }
@@ -136,34 +135,13 @@ private fun rewindLabel(level: RewindOnResume): String = when (level) {
     RewindOnResume.LONG -> "Long (10, 20 or 40 seconds)"
 }
 
-/** One radio row per length, e.g. "15 seconds". */
+/** A [ChoiceRowCard] over plain values, each named by [label]. */
 @Composable
-private fun SecondsChoiceCard(choices: List<Int>, selected: Int, onSelect: (Int) -> Unit) =
-    ChoiceCard(choices, selected, { "$it seconds" }, onSelect)
-
-/** A card with one radio row per choice; the whole row selects it. */
-@Composable
-private fun <T> ChoiceCard(choices: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = SurfaceElevated), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.selectableGroup()) {
-            choices.forEach { choice ->
-                val isSelected = choice == selected
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(choice) })
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(selected = isSelected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = AmberGold))
-                    Text(
-                        text = label(choice),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else TextSecondary,
-                        modifier = Modifier.padding(start = 12.dp)
-                    )
-                }
-            }
-        }
-    }
-}
+private fun <T> PlainChoiceRow(
+    title: String,
+    choices: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    note: String? = null,
+) = ChoiceRowCard(title, choices.map { ChoiceLine(it, label(it)) }, selected, onSelect, note = note)

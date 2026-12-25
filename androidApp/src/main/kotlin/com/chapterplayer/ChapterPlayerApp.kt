@@ -1,5 +1,6 @@
 package com.chapterplayer
 
+import app.tinkerspark.accessgate.AccessTokens
 import android.app.Application
 import com.chapterplayer.data.playback.PlaybackProgressSaver
 import com.chapterplayer.data.playback.UpNextAdvancer
@@ -47,7 +48,7 @@ class ChapterPlayerApp : Application() {
             modules(sharedModules + appModule)
         }
         // Covers on a Plex server get the token in a header (it is never part of a stored address).
-        installCoverImageLoader(GlobalContext.get().get<PlexImageServers>())
+        installCoverImageLoader(GlobalContext.get().get<PlexImageServers>(), GlobalContext.get().get<AccessTokens>())
         // Progress is saved for any playing book, whichever screen is open.
         GlobalContext.get().get<PlaybackProgressSaver>().start()
         // The server hears about it too, and what it missed (offline, errors) is delivered later.

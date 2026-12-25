@@ -1,5 +1,6 @@
 package com.chapterplayer.data.sync
 
+import app.tinkerspark.accessgate.accessGate
 import com.chapterplayer.data.auth.SignInRequiredException
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
@@ -339,7 +340,11 @@ class LibrarySyncCoordinator(
         if (outcome.isSuccess && server.source == ServerSource.PLEX) lengthFiller?.request(server)
         val reason = outcome.exceptionOrNull()?.let { throwable ->
             if (throwable is CancellationException) throw throwable
-            if (throwable is SignInRequiredException) SIGN_IN_AGAIN_TEXT else connectionMessage ?: syncFailureReason(throwable, server.baseUrl)
+            when {
+                throwable is SignInRequiredException -> SIGN_IN_AGAIN_TEXT
+                // Cloudflare's refusal says more than which connection was tried.
+                else -> throwable.accessGate?.answer?.text ?: connectionMessage ?: syncFailureReason(throwable, server.baseUrl)
+            }
         }
         if (reason != null) errors.add("${server.name}: $reason")
         recordOutcome(server.id, reason)

@@ -32,8 +32,8 @@ android {
         applicationId = "app.tinkerspark.chapterplayer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.5.21"
+        versionCode = 26
+        versionName = "0.5.22"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -93,6 +93,7 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":access-gate"))
 
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)

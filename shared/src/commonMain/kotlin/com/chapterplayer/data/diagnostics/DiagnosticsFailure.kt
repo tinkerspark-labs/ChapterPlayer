@@ -1,5 +1,6 @@
 package com.chapterplayer.data.diagnostics
 
+import app.tinkerspark.accessgate.accessGate
 import com.chapterplayer.data.auth.SignInRequiredException
 import com.chapterplayer.data.remote.HttpStatusException
 import com.chapterplayer.domain.plex.ProblemKind
@@ -21,6 +22,7 @@ const val READ_REFUSED_TEXT = "The server refused the stored token (this page do
 fun diagnosticsFailureText(error: Throwable): String {
     if (error is ReadRefusedException) return READ_REFUSED_TEXT
     if (error is SignInRequiredException) return "Sign in again in Settings"
+    error.accessGate?.let { return it.answer.text }
     if (error is HttpStatusException) return "The server answered HTTP ${error.status.value}"
     val problem = classifyConnectionError(error)
     if (problem.kind != ProblemKind.OTHER) return "Could not reach the server: ${problem.text}"

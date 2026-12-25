@@ -1,5 +1,7 @@
 package com.chapterplayer.domain.plex
 
+import app.tinkerspark.accessgate.GateAnswer
+import app.tinkerspark.accessgate.accessGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -44,7 +46,7 @@ data class PlexCandidate(val uri: String, val kind: PlexConnectionKind)
  * What went wrong with one try. Words only: never an address, never a token. [LOCAL_NETWORK_OFF]: iOS refused a local
  * address because the app may not use the local network (iOS Settings, Privacy, Local Network).
  */
-enum class ProblemKind { UNKNOWN_HOST, TIMEOUT, REFUSED, UNREACHABLE, LOCAL_NETWORK_OFF, TLS, HTTP, WRONG_SERVER, OTHER }
+enum class ProblemKind { UNKNOWN_HOST, TIMEOUT, REFUSED, UNREACHABLE, LOCAL_NETWORK_OFF, TLS, HTTP, WRONG_SERVER, ACCESS_GATE, ACCESS_BLOCKED, OTHER }
 
 data class ConnectionProblem(val kind: ProblemKind, val httpStatus: Int? = null) {
     val text: String
@@ -61,6 +63,8 @@ data class ConnectionProblem(val kind: ProblemKind, val httpStatus: Int? = null)
                 else -> "HTTP $httpStatus"
             }
             ProblemKind.WRONG_SERVER -> "another device answered"
+            ProblemKind.ACCESS_GATE -> "Cloudflare Access is in the way"
+            ProblemKind.ACCESS_BLOCKED -> GateAnswer.BLOCKED.text
             ProblemKind.OTHER -> "could not connect"
         }
 }
@@ -252,6 +256,9 @@ private suspend fun safeProbe(
  * `ConnectException` a refused connection, an SSL or certificate type a failed secure connection.
  */
 fun classifyConnectionError(error: Throwable): ConnectionProblem {
+    error.accessGate?.let {
+        return ConnectionProblem(if (it.answer == GateAnswer.BLOCKED) ProblemKind.ACCESS_BLOCKED else ProblemKind.ACCESS_GATE)
+    }
     var current: Throwable? = error
     var depth = 0
     while (current != null && depth < 10) {

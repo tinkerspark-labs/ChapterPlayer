@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ChapterPlayer"
-include(":shared", ":androidApp")
+include(":shared", ":androidApp", ":access-gate")

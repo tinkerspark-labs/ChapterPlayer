@@ -61,6 +61,13 @@ Keep it current when this area changes.
 - The About page reads the version through `AppInfo` (`data/AppInfo.kt`), which `androidApp` provides in `AppModule` (iOS: `IosAppInfo`, the bundle's `CFBundleShortVersionString`).
 - The hub is host-tested for text and routes only, not checked on a device
 
+## Servers behind Cloudflare Access
+
+- The Add and Edit Server screen shows `AccessTokenSection` when a server answers as Access (`AccessTokenHandler`): Client ID and Client Secret, then the sign-in or Plex probe runs again. A saved secret is never read back into a field. Edit mode adds, replaces or removes the token without signing in again.
+- Only a missing or refused token asks; a firewall or bot block shows its own text (`ProblemKind.ACCESS_BLOCKED` for Plex).
+- A Plex server's address in use may be a LAN one, so "Add token" picks the https candidate that has a token, else the one Cloudflare answers from, else a non-`plex.direct` one.
+- An http address is told to use https; no token is stored for it.
+
 ## Back up and restore (review R27)
 - Settings, Back up and restore (`BackupSettingsScreen`, `BackupViewModel`, route `settings/backup`) shares one JSON text and reads one back. The text goes through the system share sheet (`TextSharer`, else the clipboard); a restore is a pasted text. No file picker, so Android and iOS behave the same.
 - `BackupService` (`data/backup`) reads the DAOs and `AppSettings`; the format, the matching and the plan are pure code in `domain/backup/Backup.kt` (`BackupFile`, `BookIndex`, `restorePlan`), versioned (`BACKUP_VERSION`; a newer file is refused).
@@ -70,6 +77,7 @@ Keep it current when this area changes.
 
 - Full backup (version 2, `FullBackupService`): one file with servers, sign-ins, listening history and the person's data, locked with a password (`AesBackupLock`: PBKDF2-HMAC-SHA256 600k rounds, AES-256-GCM). Rows are the Room entities themselves (`BackupDao`, `BackupRows`), so a new non-null column needs a Kotlin default or older files stop restoring.
   Settings travel as raw DataStore keys except the phone-bound ones (`PHONE_ONLY`): a new phone-bound key belongs in that list.
+- It also carries the Cloudflare Access tokens (`access`, inside the locked text; absent in older files).
 - It restores only into an app with no servers, keeping server row ids, so no waiting for a sync. Downloads are not in it. Android only (`rememberBackupFilePicker` is null on iOS, `NoBackupLock`). The pasted text backup (version 1) is unchanged.
 - Not checked: an Audiobookshelf or Jellyfin sign-in restored against a real server.
 

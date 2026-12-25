@@ -89,6 +89,7 @@ import com.chapterplayer.data.remote.abs.AbsApiService
 import com.chapterplayer.data.remote.abs.AbsAuthorizer
 import com.chapterplayer.data.remote.abs.AbsSessionManager
 import com.chapterplayer.data.remote.abs.AbsSignIn
+import app.tinkerspark.accessgate.AccessTokens
 import com.chapterplayer.data.remote.createHttpClient
 import com.chapterplayer.data.remote.createProbeHttpClient
 import com.chapterplayer.data.AppInfo
@@ -108,6 +109,7 @@ import com.chapterplayer.data.repository.LibraryCatalog
 import com.chapterplayer.data.repository.LibraryCatalogImpl
 import com.chapterplayer.data.repository.ServerRepository
 import com.chapterplayer.data.repository.ServerRepositoryImpl
+import com.chapterplayer.data.security.AccessTokenStore
 import com.chapterplayer.data.settings.AppSettings
 import com.chapterplayer.data.settings.DataStoreAppSettings
 import com.chapterplayer.data.source.AbsLibrarySource
@@ -199,7 +201,7 @@ val commonDaoModule = module {
 /** The HTTP clients and the server APIs. */
 val commonNetworkModule = module {
     // One HTTP client for every server. Debug builds log requests with auth headers hidden.
-    single { createHttpClient(get<Boolean>(DebuggableQualifier)) }
+    single { createHttpClient(get<Boolean>(DebuggableQualifier), get()) }
     // The play request names this platform's player (AbsApiService's default, platformAbsPlayer).
     single { AbsApiService(get()) }
     singleOf(::AbsSignIn) { bind<AbsSignInPort>() }
@@ -207,7 +209,7 @@ val commonNetworkModule = module {
     single { PlexApiService(get(), get<PlexClientIdentifier>()) }
     singleOf(::PlexTvApiService)
     // Plex connection choice: probes each address plex.tv lists, and asks plex.tv for the list of a server saved earlier.
-    single(ProbeClientQualifier) { createProbeHttpClient(get<Boolean>(DebuggableQualifier)) }
+    single(ProbeClientQualifier) { createProbeHttpClient(get<Boolean>(DebuggableQualifier), get()) }
     single<PlexConnectionProbe> { KtorPlexConnectionProbe(get(ProbeClientQualifier)) }
     single<PlexCandidateLookup> { PlexTvCandidateLookup(get(), get()) }
     // Jellyfin: the app's own id for this install (Plex's stored client id; Jellyfin's DeviceId is built from it per row),
@@ -265,7 +267,8 @@ internal suspend fun blankRefusedPlexToken(servers: ServerRepository, refused: c
 
 /** The server list, sign-in, connection choice and sync, with the app scope and the dispatcher they run on. */
 val commonServerModule = module {
-    single<ServerRepository> { ServerRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), statusStore = get(), bookMergeDao = get(), favouriteDao = get(), upNextDao = get()) }
+    single<ServerRepository> { ServerRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), statusStore = get(), bookMergeDao = get(), favouriteDao = get(), upNextDao = get(), accessTokens = get()) }
+    single { AccessTokenStore(get()) } bind AccessTokens::class
     singleOf(::LibraryCatalogImpl) { bind<LibraryCatalog>() }
     // The user's "Not the same book" and "Merge with" choices for books on several servers.
     single<BookMergeRepository> { RoomBookMergeRepository(get()) }
@@ -422,7 +425,7 @@ val commonViewModelModule = module {
     viewModel {
         ServerSetupViewModel(
             get(), get(), get(), get(), plexConnections = get(), plexProbe = get(), work = get(IoDispatcherQualifier),
-            jellyfinSignIn = get(), statusStore = get(),
+            jellyfinSignIn = get(), statusStore = get(), accessTokens = get(),
         )
     }
     viewModelOf(::OfflineStateViewModel)
@@ -453,7 +456,7 @@ val commonViewModelModule = module {
     viewModel { UpNextViewModel(get(), get(), get(), get(IoDispatcherQualifier), merging = get(), library = get()) }
     viewModel { PlayerMenuViewModel(get(), get(), get(), get(), get(), get(IoDispatcherQualifier), merging = get(), merges = get(), library = get()) }
     single { BackupService(get(), get(), get(), get(), get(), get()) }
-    single { FullBackupService(get(), get(), get(SettingsStoreQualifier), get(), get(), get(AppScopeQualifier)) }
+    single { FullBackupService(get(), get(), get(SettingsStoreQualifier), get(), get(), get(AppScopeQualifier), get()) }
     viewModel { BackupViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get(AppScopeQualifier), get()) }
     // The statistics page; its figures are worked out off the main thread.

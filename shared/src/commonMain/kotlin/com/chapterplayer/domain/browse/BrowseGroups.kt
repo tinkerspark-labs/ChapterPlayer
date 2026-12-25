@@ -69,7 +69,10 @@ fun groupBySeries(items: List<BrowseItem>): List<BookGroup> {
         }
     }
     
-    fun seq(it: BrowseItem) = it.book.seriesSequence?.toDoubleOrNull()?.takeIf { it.isFinite() }
+    // A box set's number is a range ("1-3"): it sorts where its first book would.
+    fun seq(it: BrowseItem) = it.book.seriesSequence
+        ?.let { s -> s.toDoubleOrNull() ?: s.substringBefore('-').toDoubleOrNull() }
+        ?.takeIf { it.isFinite() }
     
     for (itemsList in groups.values) {
         itemsList.sortWith(compareBy<BrowseItem>(

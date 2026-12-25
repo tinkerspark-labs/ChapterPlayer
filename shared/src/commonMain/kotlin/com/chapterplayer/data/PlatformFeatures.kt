@@ -19,6 +19,8 @@ data class PlatformFeatures(
      * silence and volume boost (Media3 and Android's loudness enhancer, read by the playback service).
      */
     val listeningOptions: Boolean = true,
+    /** Level volume and the equaliser (Android's dynamics processing, Android 9 or later); shown with the other listening options. */
+    val soundEffects: Boolean = true,
     /** Checking the public releases for a newer APK (Settings, About, and the daily check); the iPhone build is not updated that way. */
     val appUpdates: Boolean = true,
     /** The store's page for this app when a store installed it (see androidFeatures); null otherwise. */

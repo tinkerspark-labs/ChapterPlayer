@@ -13,6 +13,9 @@ import com.chapterplayer.data.local.dao.ServerConfigDao
 import com.chapterplayer.data.local.entity.ExcludedLibraryEntity
 import com.chapterplayer.data.local.entity.ServerConfigEntity
 import com.chapterplayer.data.model.ServerConfig
+import app.tinkerspark.accessgate.Origin
+import app.tinkerspark.accessgate.originOf
+import com.chapterplayer.data.security.AccessTokenStore
 import com.chapterplayer.data.security.CredentialStore
 import com.chapterplayer.data.sync.NoServerStatusStore
 import com.chapterplayer.data.sync.ServerStatusStore
@@ -52,6 +55,8 @@ class ServerRepositoryImpl(
     private val favouriteDao: FavouriteDao? = null,
     /** Up next (local only); a removed server's books leave the queue. */
     private val upNextDao: UpNextDao? = null,
+    /** Cloudflare Access tokens: one goes when no server uses its origin any more. */
+    private val accessTokens: AccessTokenStore? = null,
 ) : ServerRepository {
 
     /**
@@ -136,6 +141,8 @@ class ServerRepositoryImpl(
 
     override suspend fun delete(id: String) {
         ensureTokensMigrated()
+        // Read while the server and its connection record are still there.
+        val origins = originsOf(id)
         // The row goes last: a failure earlier leaves a visible row the user can delete again.
         credentials.remove(id)
         credentials.remove(refreshKey(id))
@@ -157,6 +164,33 @@ class ServerRepositoryImpl(
             statusStore.remove(id)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
+        }
+        forgetAccessTokens(origins)
+    }
+
+    /** Every origin server [id] may be reached on: its address, and the connections Plex listed for it. */
+    private suspend fun originsOf(id: String): Set<Origin> {
+        if (accessTokens == null) return emptySet()
+        val record = try {
+            statusStore.all.first()[id]
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+        val addresses = listOfNotNull(serverConfigDao.getById(id)?.baseUrl) +
+            record?.candidates.orEmpty().map { it.uri } + record?.verifiedUris.orEmpty()
+        return addresses.mapNotNull(::originOf).toSet()
+    }
+
+    private suspend fun forgetAccessTokens(origins: Set<Origin>) {
+        val store = accessTokens ?: return
+        if (origins.isEmpty()) return
+        try {
+            val stillUsed = serverConfigDao.getAll().flatMap { originsOf(it.id) }.toSet()
+            for (origin in origins - stillUsed) store.remove(origin)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // The server is gone either way; a token left behind is encrypted and no request goes to its origin.
         }
     }
 

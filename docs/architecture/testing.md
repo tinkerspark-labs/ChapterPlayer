@@ -21,6 +21,11 @@ Started by review finding R2 (no UI or screenshot tests; layout faults were only
   Robolectric runner: "1 selected", Select all gives "3 selected", the actions menu offers the mark and favourite
   rows and (outside the app's `LocalPlatformFeatures` provider) no Up next row, Close leaves the mode.
 
+## Private CI runner (20 Dec 2026)
+- `tools/ci-runner` builds a Linux image (JDK 17, Android SDK, GitHub runner); `.github/workflows/local-ci.yml` runs there: docs checks, host tests with screenshot goldens, detekt, iOS type check, release build and lint, R8 and 16 KB checks, schema diff. No emulator, no iOS link, no secrets.
+- Container `chapterplayer-runner` on Docker Desktop (12 GB, 8 CPUs; volumes keep the Gradle cache). Its registration lives in the container: after `docker rm`, register again with a new token (`tools/ci-runner/README.md`). Private repo only; never register it on the mirror.
+- First full run in the container: about 20 minutes cold (Gradle download included).
+
 ## Emulator smoke test (R2, R41)
 
 - `androidApp/src/androidTest/.../DemoServerSmokeTest` (UI Automator) takes a fresh debug install through the real screens: Add a server, the demo server (`tools/demo-server`, address `10.0.2.2:13378`), sign in, pick the library, sync, and Home shows a demo book.

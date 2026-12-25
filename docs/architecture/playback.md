@@ -88,9 +88,12 @@ Keep it current when this area changes.
 - After the timer pauses the book a shake in the next minute plays it again with a fresh timer. The engine and iOS only get the extend, not the shake or the fade; an extend within a minute of a pause restarts the book on Android only, and only the book the timer paused. The volume stays faded until the pause has landed.
 - Not checked on a phone: the fade steps, the shake feel, and whether Android delivers accelerometer events once the book has paused with the screen off (apps in the background may get none).
 
-## Skip silence and volume boost (Android)
+## Skip silence, volume boost, level volume and equaliser (Android)
 - Settings, Playback, "Sound" (shown only where `PlatformFeatures.listeningOptions` is true, so not on iOS, as are the rewind level and the sleep timer switches): "Skip silence" (`AppSettings.skipSilence`, off by default) and "Volume boost" (`AppSettings.volumeBoost`: Off, +3, +6 or +9 dB; `domain/playback/SoundOptions.kt`, `VolumeBoost`).
-- `PlaybackService` follows both while it runs: skip silence is `ExoPlayer.skipSilenceEnabled`; the boost is Android's `LoudnessEnhancer` on the player's audio session (`VolumeBooster`, rebuilt when the session changes, created only while a boost is chosen). A phone that cannot make the effect leaves the sound alone and writes one line to the playback journal.
+- `PlaybackService` follows both while it runs: skip silence is `ExoPlayer.skipSilenceEnabled`; the boost is Android's `LoudnessEnhancer` on the player's audio session (`SoundEffects`, rebuilt on every change and when the session changes, created only while something is chosen). A phone that cannot make the effect leaves the sound alone and writes one line to the playback journal.
+- "Level volume" (Off, Light, Strong) and "Equaliser" (presets), Android 9 or later (`PlatformFeatures.soundEffects`); values in `SoundOptions.kt`.
+- While either is on, one `DynamicsProcessing` effect does the equaliser, the compressor and a limiter, and carries the volume boost; no `LoudnessEnhancer`.
+- Not checked on a phone: how either sounds, and whether they reach the car's output over Android Auto.
 - Skipping silence shortens wall-clock time, so the sleep timer (which counts time played) and listened-time statistics run a little slower than the book's own clock. Not checked on a phone: the effect on real recordings and a boost on a Bluetooth speaker.
 
 ## Android 15 audio focus

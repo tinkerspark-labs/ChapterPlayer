@@ -27,6 +27,10 @@ import com.chapterplayer.testing.FakeServerList
 import com.chapterplayer.testing.InMemoryPreferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import app.tinkerspark.accessgate.AccessToken
+import app.tinkerspark.accessgate.originOf
+import com.chapterplayer.data.security.AccessTokenStore
+import com.chapterplayer.data.security.CredentialStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -59,9 +63,15 @@ class FullBackupServiceTest {
     private class Install(val db: ChapterPlayerDatabase, val servers: Servers) {
         val prefs = InMemoryPreferencesDataStore()
         var synced = 0
+        private val kept = mutableMapOf<String, String>()
+        val access = AccessTokenStore(object : CredentialStore {
+            override suspend fun get(serverId: String) = kept[serverId]
+            override suspend fun put(serverId: String, token: String) { kept[serverId] = token }
+            override suspend fun remove(serverId: String) { kept.remove(serverId) }
+        })
         val service = FullBackupService(
             db.backupDao(), servers, prefs, AesBackupLock(rounds = 100_000),
-            SyncAllServers { synced++ }, CoroutineScope(Dispatchers.Unconfined), { 9L },
+            SyncAllServers { synced++ }, CoroutineScope(Dispatchers.Unconfined), access, { 9L },
         )
     }
 
@@ -108,6 +118,32 @@ class FullBackupServiceTest {
         // A setting that belongs to the phone does not travel.
         assertNull(second.prefs.data.first()[booleanPreferencesKey("download_wifi_only")])
         assertEquals(1, second.synced)
+    }
+
+    @Test
+    fun `the access token travels in the locked file`() = runBlocking {
+        val origin = originOf("https://abs.example")!!
+        val token = AccessToken.of("made-up.access", "SECRET-CLOUDFLARE")!!
+        val first = Install(database(), Servers(listOf(server)))
+        first.access.put(origin, token)
+        val file = first.service.export("correct horse")
+
+        assertFalse("SECRET" in file)
+        val second = Install(database(), Servers())
+        assertIs<RestoreResult.Done>(second.service.restore(file, "correct horse"))
+        assertEquals(mapOf(origin to token), second.access.all())
+    }
+
+    @Test
+    fun `a file without access tokens still restores`() = runBlocking {
+        val lock = AesBackupLock(rounds = 100_000)
+        val file = Install(database(), Servers(listOf(server))).service.export("correct horse")
+        val older = lock.unlock(file, "correct horse")!!.replace(",\"access\":[]", "")
+        assertFalse("\"access\"" in older)
+
+        val second = Install(database(), Servers())
+        assertIs<RestoreResult.Done>(second.service.restore(lock.lock(older, "correct horse"), "correct horse"))
+        assertTrue(second.access.all().isEmpty())
     }
 
     @Test

@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chapterplayer.ui.theme.AmberGold
@@ -170,9 +171,16 @@ internal fun MergeWithSheet(sheet: MergeSheetUi, actions: SourceActions) {
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
+            // The field owns its text (and cursor): the list is ranked off the main thread, and an older answer
+            // arriving after newer keys would put the text and the cursor back.
+            var text by remember { mutableStateOf(TextFieldValue(sheet.query)) }
             OutlinedTextField(
-                value = sheet.query,
-                onValueChange = actions.onMergeQueryChanged,
+                value = text,
+                onValueChange = {
+                    val changed = it.text != text.text
+                    text = it
+                    if (changed) actions.onMergeQueryChanged(it.text)
+                },
                 singleLine = true,
                 label = { Text("Search") },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)

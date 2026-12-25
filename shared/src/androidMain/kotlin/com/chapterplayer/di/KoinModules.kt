@@ -145,11 +145,11 @@ val playbackModule = module {
     single<ListeningClock> { AndroidListeningClock }
     // Covers for the notification, the lock screen and the car: the downloaded cover, else the book's own server.
     single { AndroidCoverSources(get(), get(), get(), get()) } bind CoverSources::class
-    single { CoverBytesLoader(get(), get(), createImageHttpClient(), Dispatchers.IO) }
+    single { CoverBytesLoader(get(), get(), createImageHttpClient(get()), Dispatchers.IO) }
 }
 
 val downloadModule = module {
-    single(DownloadClientQualifier) { createDownloadHttpClient(get<Boolean>(DebuggableQualifier)) }
+    single(DownloadClientQualifier) { createDownloadHttpClient(get<Boolean>(DebuggableQualifier), get()) }
     single { SettingsDownloadLocation(androidContext(), get()) } binds arrayOf(DownloadLocation::class, DownloadStorage::class)
     single { FileDownloader(get(DownloadClientQualifier)) }
     // How each kind of server lists a book's files and is asked for one.
@@ -203,7 +203,13 @@ val deviceModule = module {
     // Fetches and installs an update's APK (the check itself is shared); the result receiver and the update worker use it.
     single { AndroidApkInstaller(androidContext(), get(DownloadClientQualifier)) } bind ApkInstaller::class
     // Android has every feature (iOS: browsing only for now).
-    single { androidFeatures(installerOf(androidContext()), androidContext().packageName) }
+    single {
+        androidFeatures(
+            installerOf(androidContext()),
+            androidContext().packageName,
+            soundEffects = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P,
+        )
+    }
 }
 
 val viewModelModule = module {

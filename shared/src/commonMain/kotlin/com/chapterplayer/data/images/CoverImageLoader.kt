@@ -4,6 +4,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.serviceLoaderEnabled
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import app.tinkerspark.accessgate.AccessTokens
 import com.chapterplayer.data.remote.createImageHttpClient
 
 /**
@@ -13,12 +14,12 @@ import com.chapterplayer.data.remote.createImageHttpClient
  * Call once, before the first image loads (Android's Application and iOS's `initKoin` do). The engine is the
  * platform's (OkHttp; Darwin with no URL cache and no cookies), so a token never lands in a cache or a stored address.
  */
-fun installCoverImageLoader(servers: PlexImageServers) {
+fun installCoverImageLoader(servers: PlexImageServers, access: AccessTokens) {
     SingletonImageLoader.setSafe { platformContext ->
         ImageLoader.Builder(platformContext)
             .serviceLoaderEnabled(false)
             .components {
-                add(KtorNetworkFetcherFactory(httpClient = { createImageHttpClient() }))
+                add(KtorNetworkFetcherFactory(httpClient = { createImageHttpClient(access) }))
                 add(PlexCoverInterceptor(servers::plexServers))
             }
             .build()

@@ -1,5 +1,9 @@
 package com.chapterplayer.data.images
 
+import app.tinkerspark.accessgate.AccessToken
+import app.tinkerspark.accessgate.CLIENT_SECRET_HEADER
+import app.tinkerspark.accessgate.originOf
+import app.tinkerspark.accessgate.passAccessGate
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.remote.abs.AbsAuthorizer
@@ -8,6 +12,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.get
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
@@ -27,6 +32,27 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CoverBytesLoaderTest {
+
+    @Test
+    fun `a cross origin redirect of a cover arrives without the Access headers`() = runBlocking {
+        val sent = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            sent += request.headers[CLIENT_SECRET_HEADER]
+            if (request.url.host == "books.test") {
+                respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://elsewhere.test/cover"))
+            } else {
+                respond("x")
+            }
+        }
+        // As createImageHttpClient builds it: the gate after the redirect follower.
+        val client = HttpClient(engine) { followRedirects = false }
+            .followRedirectsKeepingCredentialsAtHome()
+            .passAccessGate { origin -> AccessToken.of("abc.access", "s3cret").takeIf { origin == originOf("https://books.test") } }
+
+        client.get("https://books.test/cover")
+
+        assertEquals(listOf("s3cret", null), sent)
+    }
 
     private val abs = ServerConfig(id = "a", source = ServerSource.ABS, name = "ABS", baseUrl = "https://abs.test", token = "abs-secret")
     private val plex = ServerConfig(id = "p", source = ServerSource.PLEX, name = "Plex", baseUrl = "https://plex.test:32400", token = "plex-secret")

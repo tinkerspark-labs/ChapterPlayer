@@ -1,6 +1,8 @@
 package com.chapterplayer.data.playback
 
 import android.net.Uri
+import app.tinkerspark.accessgate.AccessGateInterceptor
+import app.tinkerspark.accessgate.AccessTokens
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -39,6 +41,8 @@ import java.net.URI
 class AuthorizingDataSourceFactory(
     private val servers: ServerRepository,
     private val authorizer: AbsAuthorizer,
+    /** Cloudflare Access: its token goes to its own origin only, on every hop. */
+    accessTokens: AccessTokens,
     /** The `Authorization: MediaBrowser ...` value for a Jellyfin server; null leaves Jellyfin addresses without one. */
     private val jellyfinHeader: (suspend (ServerConfig) -> String)? = null,
     /** Blanks a Jellyfin token the server refused (no refresh exists), so Settings says "Sign in again". */
@@ -46,7 +50,9 @@ class AuthorizingDataSourceFactory(
 ) : DataSource.Factory {
 
     private val http = OkHttpDataSource.Factory(
-        OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
+        OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+            .addNetworkInterceptor(AccessGateInterceptor(accessTokens))
+            .build()
     )
 
     override fun createDataSource(): DataSource =

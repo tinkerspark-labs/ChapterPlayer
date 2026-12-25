@@ -27,5 +27,9 @@ detekt {
         "shared/src/commonTest/kotlin",
         "shared/src/androidHostTest/kotlin",
         "androidApp/src/main/kotlin",
+        "access-gate/src/commonMain/kotlin",
+        "access-gate/src/androidMain/kotlin",
+        "access-gate/src/commonTest/kotlin",
+        "access-gate/src/androidHostTest/kotlin",
     )
 }

@@ -1,5 +1,7 @@
 package com.chapterplayer.data.backup
 
+import app.tinkerspark.accessgate.AccessToken
+import app.tinkerspark.accessgate.originOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -16,6 +18,7 @@ import com.chapterplayer.data.local.dao.BackupRows
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.repository.ServerRepository
+import com.chapterplayer.data.security.AccessTokenStore
 import com.chapterplayer.data.sync.SyncAllServers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +49,12 @@ private data class BackupServer(
 }
 
 @Serializable
+private data class BackupAccess(val address: String, val clientId: String, val clientSecret: String) {
+    // The default would print the token.
+    override fun toString() = "BackupAccess"
+}
+
+@Serializable
 private data class BackupSetting(val key: String, val type: String, val values: List<String>)
 
 @Serializable
@@ -55,6 +64,8 @@ private data class FullBackup(
     val servers: List<BackupServer>,
     val rows: BackupRows,
     val settings: List<BackupSetting>,
+    /** Cloudflare Access tokens by origin; absent in files made before them. */
+    val access: List<BackupAccess> = emptyList(),
 )
 
 private const val FULL_VERSION = 2
@@ -80,6 +91,7 @@ class FullBackupService(
     private val lock: BackupLock,
     private val sync: SyncAllServers,
     private val scope: CoroutineScope,
+    private val access: AccessTokenStore,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
     suspend fun export(password: String): String = withContext(Dispatchers.Default) {
@@ -92,6 +104,9 @@ class FullBackupService(
             },
             rows = dao.read(),
             settings = readSettings(),
+            access = access.all().map { (origin, token) ->
+                BackupAccess(origin.toString(), token.clientId, token.clientSecret)
+            },
         )
         lock.lock(FullJson.encodeToString(FullBackup.serializer(), backup), password)
     }
@@ -115,6 +130,10 @@ class FullBackupService(
         // Rows first, in one transaction: a failure there leaves no server, so the restore can be tried again.
         // shortcut: history rows get their old ids back, fine while a restore needs an empty app.
         dao.write(backup.rows)
+        // Before the servers: their first sync needs them.
+        backup.access
+            .mapNotNull { originOf(it.address)?.to(AccessToken.of(it.clientId, it.clientSecret) ?: return@mapNotNull null) }
+            .forEach { (origin, token) -> access.put(origin, token) }
         saveServers(backup.servers)
         writeSettings(backup.settings)
         scope.launch { sync.syncAll() }

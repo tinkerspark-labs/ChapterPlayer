@@ -2,6 +2,8 @@
 
 package com.chapterplayer.ui.settings
 
+import app.tinkerspark.accessgate.AccessGateException
+import app.tinkerspark.accessgate.GateAnswer
 import com.chapterplayer.data.auth.AbsSignInError
 import com.chapterplayer.data.auth.AbsSignInException
 import com.chapterplayer.data.auth.AbsSignInPort
@@ -70,6 +72,7 @@ internal class AbsSetupHandler(
     private val port: AbsSignInPort,
     private val serverRepository: ServerRepository,
     private val state: MutableStateFlow<ServerSetupUiState>,
+    private val access: AccessTokenHandler,
 ) {
     private var result: AbsSignInResult? = null
 
@@ -121,10 +124,17 @@ internal class AbsSetupHandler(
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                val message = if (e is AbsSignInException) absSignInMessage(e.error) else SIGN_IN_FAILED_MESSAGE
-                edit { copy(isSigningIn = false, signInError = message) }
+                edit { copy(isSigningIn = false, signInError = signInFailure(e) { signIn() }) }
             }
         }
+    }
+
+    /** What to say under the form; null when the access token is asked for instead, to try [again] with it. */
+    private fun signInFailure(e: Exception, again: () -> Unit): String? = when {
+        e is AbsSignInException -> absSignInMessage(e.error)
+        e is AccessGateException && e.answer == GateAnswer.LOGIN && access.ask(e.origin, again) -> null
+        e is AccessGateException -> e.answer.text
+        else -> SIGN_IN_FAILED_MESSAGE
     }
 
     /**
@@ -163,8 +173,7 @@ internal class AbsSetupHandler(
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                val message = if (e is AbsSignInException) absSignInMessage(e.error) else SIGN_IN_FAILED_MESSAGE
-                edit { copy(isSigningIn = false, signInError = message) }
+                edit { copy(isSigningIn = false, signInError = signInFailure(e) { signInAgain(serverId) }) }
                 return@launch
             }
             val stored = try {

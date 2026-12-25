@@ -1,5 +1,9 @@
 package com.chapterplayer.data.remote
 
+import app.tinkerspark.accessgate.AccessTokens
+import app.tinkerspark.accessgate.CLIENT_ID_HEADER
+import app.tinkerspark.accessgate.CLIENT_SECRET_HEADER
+import app.tinkerspark.accessgate.passAccessGate
 import com.chapterplayer.data.diagnostics.ProblemLog
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -34,8 +38,8 @@ internal data class HttpTimeouts(
 internal const val LOG_TAG = "ChapterPlayerHttp"
 
 /** The one HTTP client for every server, on the platform engine ([createHttpEngine]: OkHttp on Android, Darwin on iOS). */
-internal fun createHttpClient(isDebuggable: Boolean): HttpClient =
-    HttpClient(createHttpEngine()) { installApiDefaults(isDebuggable) }
+internal fun createHttpClient(isDebuggable: Boolean, access: AccessTokens): HttpClient =
+    HttpClient(createHttpEngine()) { installApiDefaults(isDebuggable) }.passAccessGate(access)
 
 /**
  * Settings shared by the app and its tests: JSON bodies, timeouts, errors for non-success
@@ -70,8 +74,8 @@ internal fun HttpClientConfig<*>.installApiDefaults(
 }
 
 /** The client for audio file downloads, separate from the API client: see [installDownloadDefaults]. */
-internal fun createDownloadHttpClient(isDebuggable: Boolean): HttpClient =
-    HttpClient(createHttpEngine()) { installDownloadDefaults(isDebuggable) }
+internal fun createDownloadHttpClient(isDebuggable: Boolean, access: AccessTokens): HttpClient =
+    HttpClient(createHttpEngine()) { installDownloadDefaults(isDebuggable) }.passAccessGate(access)
 
 /**
  * Settings for downloads: a connect timeout only, no request or socket timeout (a file can take hours;
@@ -100,8 +104,8 @@ internal fun HttpClientConfig<*>.installDownloadDefaults(
 internal const val PROBE_HTTP_TIMEOUT_MS = 5_000L
 
 /** The client that probes Plex connections: see [installProbeDefaults]. */
-internal fun createProbeHttpClient(isDebuggable: Boolean): HttpClient =
-    HttpClient(createHttpEngine()) { installProbeDefaults(isDebuggable) }
+internal fun createProbeHttpClient(isDebuggable: Boolean, access: AccessTokens): HttpClient =
+    HttpClient(createHttpEngine()) { installProbeDefaults(isDebuggable) }.passAccessGate(access)
 
 /**
  * Settings for connection probes: 5 s to connect and per read, no redirects followed (a probe that is sent elsewhere
@@ -134,6 +138,8 @@ private fun HttpClientConfig<*>.installSafeLogging(isDebuggable: Boolean, sink: 
         level = if (isDebuggable) LogLevel.HEADERS else LogLevel.NONE
         sanitizeHeader { name ->
             name.equals(HttpHeaders.Authorization, ignoreCase = true) ||
+                name.equals(CLIENT_ID_HEADER, ignoreCase = true) ||
+                name.equals(CLIENT_SECRET_HEADER, ignoreCase = true) ||
                 name.equals("X-Plex-Token", ignoreCase = true) ||
                 name.equals("x-refresh-token", ignoreCase = true) ||
                 name.equals(HttpHeaders.Cookie, ignoreCase = true) ||

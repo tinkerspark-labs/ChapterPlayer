@@ -47,6 +47,7 @@ kotlin {
     sourceSets {
         // Data layer: models, entities, DAOs and the database. Nothing here may use Android APIs.
         commonMain.dependencies {
+            implementation(project(":access-gate"))
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)

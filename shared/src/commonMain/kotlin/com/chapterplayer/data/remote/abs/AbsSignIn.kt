@@ -1,5 +1,6 @@
 package com.chapterplayer.data.remote.abs
 
+import app.tinkerspark.accessgate.AccessGateException
 import com.chapterplayer.data.auth.AbsLibraryInfo
 import com.chapterplayer.data.auth.AbsSignInError
 import com.chapterplayer.data.auth.AbsSignInException
@@ -74,6 +75,8 @@ class AbsSignIn(private val api: AbsApiService) : AbsSignInPort {
             block()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: AccessGateException) {
+            throw e // Cloudflare answered, not the server: the screen asks for the access token.
         } catch (t: Throwable) {
             throw AbsSignInException(toError(t, whenHttp))
         }

@@ -2,6 +2,21 @@
 
 What changed in each tester build, newest first.
 
+## 0.5.22 (25 December 2026)
+**New**
+- **Servers behind Cloudflare Access:** Audiobookshelf, Jellyfin and Plex servers protected by Cloudflare Access can now be added. In Cloudflare Zero Trust create a service token, and give the application a policy with the action **Service Auth** that includes that token. The app asks for the Client ID and Client Secret when you add the server; use an https address.
+- The full backup carries these tokens.
+- Not yet checked: playing through a redirect on iPhone.
+- **Level volume** (Settings, Playback): Light or Strong brings quiet speech and loud passages closer together.
+- **Equaliser:** presets for a clearer voice, less bass or less hiss.
+- Level volume and the equaliser need Android 9 or later and are off until you choose them. Not on iPhone.
+- **Shorter Playback settings:** each choice is one row that opens a popup.
+
+**Fixed**
+- **Merge with, search box:** typing no longer loses letters or sends the cursor back while the list is still working out its matches.
+- **Box sets in a series list:** a box set now sits where its first book belongs.
+- **"Sign in again" on a book page** now says which server.
+
 ## 0.5.21 (22 December 2026)
 **New**
 - **Update inside the app:** when a newer version is out, a pop-up offers **Update now**, **Skip** or **Later**. Update now downloads the file and hands it to Android, which asks you to confirm. Nothing installs without your tap. The first time, Android also asks you to allow installs from ChapterPlayer; switch it on and come back.

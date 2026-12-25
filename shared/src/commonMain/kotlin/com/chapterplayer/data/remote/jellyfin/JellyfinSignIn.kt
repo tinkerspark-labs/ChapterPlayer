@@ -1,5 +1,6 @@
 package com.chapterplayer.data.remote.jellyfin
 
+import app.tinkerspark.accessgate.AccessGateException
 import com.chapterplayer.data.auth.JellyfinSignInError
 import com.chapterplayer.data.auth.JellyfinSignInException
 import com.chapterplayer.data.auth.JellyfinSignInPort
@@ -150,6 +151,8 @@ class JellyfinSignIn(
             block()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: AccessGateException) {
+            throw e // Cloudflare answered, not the server: the screen asks for the access token.
         } catch (t: Throwable) {
             throw JellyfinSignInException(
                 when (t) {

@@ -2,6 +2,8 @@ package com.chapterplayer.data.settings
 
 import com.chapterplayer.domain.playback.RewindOnResume
 import com.chapterplayer.domain.playback.SleepOptions
+import com.chapterplayer.domain.playback.Equaliser
+import com.chapterplayer.domain.playback.LevelVolume
 import com.chapterplayer.domain.playback.VolumeBoost
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
@@ -249,6 +251,20 @@ class AppSettingsTest {
 
         assertEquals(true, DataStoreAppSettings(store).skipSilence.first())
         assertEquals(VolumeBoost.HIGH, DataStoreAppSettings(store).volumeBoost.first())
+    }
+
+    @Test
+    fun `level volume and the equaliser are off until chosen and both are saved`() = runTest {
+        val store = InMemoryPreferencesDataStore()
+        val settings = DataStoreAppSettings(store)
+        assertEquals(LevelVolume.OFF, settings.levelVolume.first())
+        assertEquals(Equaliser.OFF, settings.equaliser.first())
+
+        settings.setLevelVolume(LevelVolume.STRONG)
+        settings.setEqualiser(Equaliser.CLEARER_VOICE)
+
+        assertEquals(LevelVolume.STRONG, DataStoreAppSettings(store).levelVolume.first())
+        assertEquals(Equaliser.CLEARER_VOICE, DataStoreAppSettings(store).equaliser.first())
     }
 
     @Test

@@ -223,6 +223,6 @@ class BookDetailsViewModel(
     }
 
     private fun errorText(error: Throwable) =
-        if (error is SignInRequiredException) "Could not load details. Sign in again in Settings."
+        if (error is SignInRequiredException) "Could not load details. Sign in to ${error.serverName} again in Settings."
         else "Could not load details. Showing what is saved."
 }

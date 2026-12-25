@@ -70,7 +70,7 @@ fun inAppDownloadModule(
     notifications: () -> DownloadNotices,
 ): Module = module {
     single<PlatformFeatures> { features }
-    single(DownloadClientQualifier) { createDownloadHttpClient(get<Boolean>(DebuggableQualifier)) }
+    single(DownloadClientQualifier) { createDownloadHttpClient(get<Boolean>(DebuggableQualifier), get()) }
     single<DownloadFiles> { files() }
     single<DownloadPlace> { place() }
     single<DownloadLocation> { get<DownloadPlace>() }

@@ -309,7 +309,7 @@ class BookDetailsViewModelTest {
         repo.next = { Result.failure(SignInRequiredException("Server s1")) }
         val state = collect(Setup(repo, "a"))
 
-        assertEquals("Could not load details. Sign in again in Settings.", state().error)
+        assertEquals("Could not load details. Sign in to Server s1 again in Settings.", state().error)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.chapterplayer.data.playback
 
 import androidx.media3.common.PlaybackException
+import app.tinkerspark.accessgate.GateAnswer
 
 /** Keys of the extras on each media item: where its file sits on the book timeline. */
 internal const val EXTRA_START_MS = "chapterplayer.startMs"
@@ -32,6 +33,9 @@ private val RESPONSE_CODE = Regex("Response code: (\\d{3})")
  * that only has the original's class name and message.
  */
 internal fun describeError(errorCode: Int, chain: List<ErrorLink>): String {
+    // Cloudflare's own text first: by message, which survives both the session connection and R8.
+    GateAnswer.entries.firstOrNull { answer -> chain.any { it.message?.contains(answer.text) == true } }
+        ?.let { return it.text }
     val signIn = chain.any {
         it.className?.endsWith("SignInRequiredException") == true ||
             it.message?.contains(SIGN_IN_AGAIN_TEXT) == true

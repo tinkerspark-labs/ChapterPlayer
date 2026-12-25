@@ -4,6 +4,8 @@ import com.chapterplayer.domain.downloads.AutoDownloadNext
 import com.chapterplayer.domain.downloads.AutoRemoveFinished
 import com.chapterplayer.domain.playback.DEFAULT_SKIP_BACK_SEC
 import com.chapterplayer.domain.playback.RewindOnResume
+import com.chapterplayer.domain.playback.Equaliser
+import com.chapterplayer.domain.playback.LevelVolume
 import com.chapterplayer.domain.playback.VolumeBoost
 import com.chapterplayer.domain.playback.DEFAULT_SKIP_FORWARD_SEC
 import com.chapterplayer.domain.browse.SourceChoice
@@ -256,6 +258,16 @@ class SettingsViewModel(
     val skipSilence: StateFlow<Boolean> = appSettings.skipSilence.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val volumeBoost: StateFlow<VolumeBoost> =
         appSettings.volumeBoost.stateIn(viewModelScope, SharingStarted.Eagerly, VolumeBoost.OFF)
+
+    /** Level volume and the equaliser (Android 9 or later; both off until chosen). */
+    val levelVolume: StateFlow<LevelVolume> =
+        appSettings.levelVolume.stateIn(viewModelScope, SharingStarted.Eagerly, LevelVolume.OFF)
+    val equaliser: StateFlow<Equaliser> =
+        appSettings.equaliser.stateIn(viewModelScope, SharingStarted.Eagerly, Equaliser.OFF)
+
+    fun setLevelVolume(level: LevelVolume) = saveSetting { appSettings.setLevelVolume(level) }
+
+    fun setEqualiser(preset: Equaliser) = saveSetting { appSettings.setEqualiser(preset) }
 
     fun setSkipSilence(enabled: Boolean) = saveSetting { appSettings.setSkipSilence(enabled) }
 

@@ -15,6 +15,9 @@ import com.chapterplayer.data.local.entity.LibraryEntity
 import com.chapterplayer.data.local.entity.ServerConfigEntity
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
+import app.tinkerspark.accessgate.AccessToken
+import app.tinkerspark.accessgate.originOf
+import com.chapterplayer.data.security.AccessTokenStore
 import com.chapterplayer.data.security.CredentialStore
 import com.chapterplayer.data.sync.DataStoreServerStatusStore
 import com.chapterplayer.data.sync.StoredCandidate
@@ -132,6 +135,24 @@ class ServerRepositoryTest {
 
         repo.delete("a")
         assertTrue(store.all.first().isEmpty())
+    }
+
+    @Test
+    fun `removing one of two servers on a host keeps the Access token and removing the last drops it`() = runTest {
+        val access = AccessTokenStore(FakeCredentials())
+        val origin = originOf("https://s.test")!!
+        access.put(origin, AccessToken.of("abc.access", "s3cret")!!)
+        val repo = ServerRepositoryImpl(
+            FakeDao(), FakeExcludedDao(), FakeCredentials(), FakeBookDao(), InMemoryLibraryDao(), InMemoryCollectionDao(),
+            InMemoryBookmarkDao(), InMemoryHistoryDao(), accessTokens = access,
+        )
+        repo.save(config("a", "tok-a").copy(baseUrl = "https://s.test/abs"))
+        repo.save(config("b", "tok-b").copy(baseUrl = "https://s.test/jellyfin"))
+
+        repo.delete("a")
+        assertEquals(setOf(origin), access.all().keys)
+        repo.delete("b")
+        assertTrue(access.all().isEmpty())
     }
 
     @Test

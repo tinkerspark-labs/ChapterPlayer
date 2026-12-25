@@ -2,6 +2,8 @@
 
 package com.chapterplayer.ui.settings
 
+import app.tinkerspark.accessgate.AccessGateException
+import app.tinkerspark.accessgate.GateAnswer
 import com.chapterplayer.data.auth.JellyfinSignInError
 import com.chapterplayer.data.auth.JellyfinSignInException
 import com.chapterplayer.data.auth.JellyfinSignInPort
@@ -126,6 +128,7 @@ internal class JellyfinSetupHandler(
     private val serverRepository: ServerRepository,
     private val statusStore: ServerStatusStore,
     private val state: MutableStateFlow<ServerSetupUiState>,
+    private val access: AccessTokenHandler,
 ) {
     private var result: JellyfinSignInResult? = null
 
@@ -186,7 +189,7 @@ internal class JellyfinSetupHandler(
         edit { copy(step = JellyfinStep.SIGN_IN, password = "", libraries = emptyList(), saveError = null) }
     }
 
-    fun signIn() = signInWith { current ->
+    fun signIn(): Unit = signInWith({ signIn() }) { current ->
         signInPort().withPassword(current.address.trim(), current.pendingRowId, current.username.trim(), current.password)
     }
 
@@ -197,11 +200,13 @@ internal class JellyfinSetupHandler(
             return
         }
         val idle = !state.value.jellyfin.isSigningIn
-        signInWith { current -> quickConnectSignIn(current.address.trim(), current.pendingRowId, expectedServerId = null) }
+        signInWith({ signInWithQuickConnect() }) { current ->
+            quickConnectSignIn(current.address.trim(), current.pendingRowId, expectedServerId = null)
+        }
         if (idle) quickJob = signInJob
     }
 
-    private fun signInWith(authenticate: suspend (JellyfinSetupState) -> JellyfinSignInResult) {
+    private fun signInWith(again: () -> Unit, authenticate: suspend (JellyfinSetupState) -> JellyfinSignInResult) {
         startAdd()
         val current = state.value.jellyfin
         if (current.isSigningIn) return
@@ -222,7 +227,7 @@ internal class JellyfinSetupHandler(
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                edit { copy(isSigningIn = false, signInError = messageOf(e)) }
+                edit { copy(isSigningIn = false, signInError = signInFailure(e, again)) }
             }
         }
     }
@@ -311,7 +316,8 @@ internal class JellyfinSetupHandler(
                 authenticate(address, expected)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                edit { copy(isSigningIn = false, signInError = messageOf(e)) }
+                val again = { signInAgainWith(serverId, authenticate) }
+                edit { copy(isSigningIn = false, signInError = signInFailure(e, again)) }
                 return@launch
             }
             val typedName = state.value.name.trim()
@@ -374,7 +380,13 @@ internal class JellyfinSetupHandler(
 
     private fun signInPort(): JellyfinSignInPort = port ?: throw JellyfinSignInException(JellyfinSignInError.Unreachable)
 
+    /** What to say under the form; null when the access token is asked for instead, to try [again] with it. */
+    private fun signInFailure(e: Exception, again: () -> Unit): String? =
+        if (e is AccessGateException && e.answer == GateAnswer.LOGIN && access.ask(e.origin, again)) null
+        else messageOf(e)
+
     private fun messageOf(e: Exception): String = when (e) {
+        is AccessGateException -> e.answer.text
         is JellyfinSignInException -> jellyfinSignInMessage(e.error)
         is QuickConnectExpiredException -> QUICK_CONNECT_EXPIRED_TEXT
         else -> JELLYFIN_SIGN_IN_FAILED_TEXT

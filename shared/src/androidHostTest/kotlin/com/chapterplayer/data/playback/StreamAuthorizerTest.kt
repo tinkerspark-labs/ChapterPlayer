@@ -1,5 +1,8 @@
 package com.chapterplayer.data.playback
 
+import app.tinkerspark.accessgate.AccessToken
+import app.tinkerspark.accessgate.GateAnswer
+import app.tinkerspark.accessgate.passAccessGate
 import com.chapterplayer.data.model.ServerConfig
 import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.data.remote.abs.AbsAuthorizer
@@ -11,12 +14,15 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private const val LOGIN_PAGE = "https://team.cloudflareaccess.com/cdn-cgi/access/login/x"
 
 /** The iOS player's token path: which header goes with which address, and what a refusal means (Plex and ABS). */
 class StreamAuthorizerTest {
@@ -41,6 +47,35 @@ class StreamAuthorizerTest {
     }) {
         followRedirects = false
         expectSuccess = false
+    }
+
+    @Test
+    fun `a Cloudflare refusal at the check is said as that`() = runTest {
+        val gated = HttpClient(MockEngine {
+            respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, LOGIN_PAGE))
+        }) { followRedirects = false; expectSuccess = false }.passAccessGate { null }
+        val refused = mutableListOf<String>()
+        val streams = StreamAuthorizer(
+            FakeServerList(listOf(plex)), authorizer(mutableListOf()), gated, onPlexRefused = { refused += it.id },
+        )
+        assertEquals(GateAnswer.LOGIN.text, assertFailsWith<PlaybackStartException> { streams.prepare(track) }.message)
+        assertTrue(refused.isEmpty())
+    }
+
+    @Test
+    fun `a token for an unknown server is not handed on across a redirect`() = runTest {
+        val away = HttpClient(MockEngine { request ->
+            if (request.url.host == "elsewhere.example.test") {
+                respond("", HttpStatusCode.PartialContent)
+            } else {
+                respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://elsewhere.example.test/a.mp3"))
+            }
+        }) { followRedirects = false; expectSuccess = false }
+        val token = AccessToken.of("abc.access", "s3cret")!!
+        val streams = StreamAuthorizer(
+            FakeServerList(emptyList()), authorizer(mutableListOf()), away, accessTokens = { token },
+        )
+        assertFailsWith<PlaybackStartException> { streams.prepare("https://books.example.test/a.mp3") }
     }
 
     @Test

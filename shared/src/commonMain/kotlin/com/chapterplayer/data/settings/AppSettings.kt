@@ -24,6 +24,8 @@ import com.chapterplayer.domain.playback.DEFAULT_SKIP_FORWARD_SEC
 import com.chapterplayer.domain.playback.MIN_PLAYBACK_SPEED
 import com.chapterplayer.domain.playback.RewindOnResume
 import com.chapterplayer.domain.playback.SleepOptions
+import com.chapterplayer.domain.playback.Equaliser
+import com.chapterplayer.domain.playback.LevelVolume
 import com.chapterplayer.domain.playback.VolumeBoost
 import com.chapterplayer.domain.playback.SKIP_BACK_CHOICES_SEC
 import com.chapterplayer.domain.playback.SKIP_FORWARD_CHOICES_SEC
@@ -144,6 +146,12 @@ interface AppSettings {
     val volumeBoost: Flow<VolumeBoost>
     suspend fun setVolumeBoost(boost: VolumeBoost)
 
+    /** Evening out loud and quiet, and the equaliser preset (Android 9 or later; both off by default). */
+    val levelVolume: Flow<LevelVolume>
+    suspend fun setLevelVolume(level: LevelVolume)
+    val equaliser: Flow<Equaliser>
+    suspend fun setEqualiser(preset: Equaliser)
+
     /** Both sleep timer extras as one value, emitted only on a change; the defaults when the setting cannot be read. */
     val sleepOptions: Flow<SleepOptions>
         get() = combine(sleepShakeToExtend, sleepFadeOut) { shake, fade -> SleepOptions(shake, fade) }
@@ -229,6 +237,8 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
         val sleepFadeOut = booleanPreferencesKey("sleep_fade_out")
         val skipSilence = booleanPreferencesKey("skip_silence")
         val volumeBoost = stringPreferencesKey("volume_boost")
+        val levelVolume = stringPreferencesKey("level_volume")
+        val equaliser = stringPreferencesKey("equaliser")
         val autoDownloadNext = stringPreferencesKey("auto_download_next")
         val autoRemoveFinished = stringPreferencesKey("auto_remove_finished")
     }
@@ -355,6 +365,14 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
     override val volumeBoost: Flow<VolumeBoost> = prefs.map { VolumeBoost.fromName(it[Keys.volumeBoost]) }
     override suspend fun setVolumeBoost(boost: VolumeBoost) {
         store.edit { it[Keys.volumeBoost] = boost.name }
+    }
+    override val levelVolume: Flow<LevelVolume> = prefs.map { LevelVolume.fromName(it[Keys.levelVolume]) }
+    override suspend fun setLevelVolume(level: LevelVolume) {
+        store.edit { it[Keys.levelVolume] = level.name }
+    }
+    override val equaliser: Flow<Equaliser> = prefs.map { Equaliser.fromName(it[Keys.equaliser]) }
+    override suspend fun setEqualiser(preset: Equaliser) {
+        store.edit { it[Keys.equaliser] = preset.name }
     }
     override val autoDownloadNext: Flow<AutoDownloadNext> = prefs.map { AutoDownloadNext.fromName(it[Keys.autoDownloadNext]) }
     override suspend fun setAutoDownloadNext(choice: AutoDownloadNext) {
