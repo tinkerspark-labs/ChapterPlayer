@@ -160,14 +160,12 @@ private fun suggestion(entry: BrowseItem, book: AudioBook, current: CurrentBook)
 }
 
 /**
- * The books "Merge with…" offers for [current]: entries of [all] with no member on a server [current] is already on (a group holds
- * one book per server), matching [query] like Search does (every entry for a blank query). The books that look like the same book
+ * The books "Merge with…" offers for [current]: the other entries of [all] (a duplicate on the same server too), matching [query] like Search does (every entry for a blank query). The books that look like the same book
  * come first, the best match first; the rest follow by title.
  */
 fun rankedMergeCandidates(all: List<BrowseItem>, current: BrowseItem, query: String): List<MergeSuggestion> {
-    val taken = current.serverIds
     val ownIds = current.allSources.mapTo(HashSet()) { it.book.id }
-    val open = all.filter { entry -> entry.allSources.none { it.book.id in ownIds } && entry.serverIds.none { it in taken } }
+    val open = all.filter { entry -> entry.allSources.none { it.book.id in ownIds } }
     val matching = if (query.isBlank()) open else searchItems(open, query)
     val here = CurrentBook(current.book)
     val scored = matching.map { entry ->

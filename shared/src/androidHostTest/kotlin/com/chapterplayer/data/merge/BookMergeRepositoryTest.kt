@@ -2,7 +2,10 @@ package com.chapterplayer.data.merge
 
 import com.chapterplayer.data.local.dao.BookMergeDao
 import com.chapterplayer.data.local.entity.BookMergeEntity
+import com.chapterplayer.data.model.AudioBook
+import com.chapterplayer.data.model.ServerSource
 import com.chapterplayer.domain.browse.MergeOverrides
+import com.chapterplayer.domain.browse.duplicateGroups
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -68,7 +71,7 @@ class BookMergeRepositoryTest {
         repo.split("x", listOf("a"))
         repo.merge("q", "a", group = listOf("q"), otherGroup = listOf("a", "p"))
         assertEquals(
-            MergeOverrides(splits = setOf("a" to "x"), merges = setOf("a" to "q")),
+            MergeOverrides(splits = setOf("a" to "x"), merges = setOf("a" to "q", "p" to "q")),
             repo.overrides.first()
         )
     }
@@ -79,5 +82,17 @@ class BookMergeRepositoryTest {
         repo.split("q", listOf("a", "z"))
         repo.forgetBooks(listOf("a"))
         assertEquals(MergeOverrides(splits = setOf("q" to "z")), repo.overrides.first())
+    }
+
+    @Test
+    fun `merging into a group of two servers keeps every copy together`() = runTest {
+        // a (abs1) and j (jf1) are one book by matching; x is a duplicate of a on abs1, chosen through j.
+        fun book(id: String, server: String) = AudioBook(
+            id = id, title = "Harbour Lights", author = "Ada Example", narrator = "", durationMs = 3_600_000L,
+            chapters = emptyList(), streamUrl = "", coverUrl = null, source = ServerSource.ABS, serverId = server,
+        )
+        repo.merge("j", "x", group = listOf("j", "a"), otherGroup = listOf("x"))
+        val groups = duplicateGroups(listOf(book("a", "abs1"), book("j", "jf1"), book("x", "abs1")), repo.overrides.first())
+        assertEquals(1, groups.size)
     }
 }

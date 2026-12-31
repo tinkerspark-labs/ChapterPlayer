@@ -32,7 +32,8 @@ Keep it current when this area changes.
 - Koin fails when a screen opens, not at build time, so `KoinModulesTest` runs `verify()` over every module: add a new class to a module and the test shows what it still needs
 
 ## In-app update (0.5.21)
-- Shared: `UpdateController` (check at the front and from `UpdateWorker` about every 12 hours, `UpdateState`, Later in memory, Skip in `AppSettings.skippedUpdate`, one run at a time) and the `ApkInstaller` interface; `domain/update/UpdateRules.kt` holds the release rules (`updateFrom`, `apkProblem`).
+- Shared: `UpdateController` (reads the release's `latest.json`, not the API; checks at the front and from `UpdateWorker`, automatic ones at most once in 6 hours, the found update kept in `AppSettings.foundUpdate`;
+  `UpdateState`, Later in memory, Skip in `AppSettings.skippedUpdate`, one run at a time) and the `ApkInstaller` interface; `domain/update/UpdateRules.kt` holds the release rules (`updateFrom`, `apkProblem`).
 - The release must list exactly one `ChapterPlayer-x.y.z.apk` under this repository's releases, signed with the release key.
 - The app downloads only an asset whose API address starts with `RELEASE_ASSET_API`; otherwise the old browser link is used. The request is anonymous.
 - Android: `AndroidApkInstaller` (file in `cacheDir/updates`, `.part` then rename when the size matches, `getPackageArchiveInfo` must give our package and a higher versionCode, PackageInstaller session with `USER_ACTION_NOT_REQUIRED`), `InstallResultReceiver` (not exported). iOS binds `NoApkInstaller`; a Play install (`appUpdates = false`) and debug builds do none of it.

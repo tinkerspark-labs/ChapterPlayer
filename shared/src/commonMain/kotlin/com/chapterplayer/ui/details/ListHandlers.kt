@@ -1,5 +1,6 @@
 package com.chapterplayer.ui.details
 
+import com.chapterplayer.data.series.SeriesCorrector
 import com.chapterplayer.data.favourites.FavouritesRepository
 import com.chapterplayer.data.playback.PlaybackController
 import com.chapterplayer.data.repository.BookRepository
@@ -17,7 +18,9 @@ import com.chapterplayer.domain.playback.removeFromUpNext
 import com.chapterplayer.domain.playback.upNextOutcomeText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * What the heart, "Mark as finished" and the Up next actions do when tapped, for the details page and the long-press menu.
@@ -36,7 +39,35 @@ internal class ListHandlers(
     private val report: (String) -> Unit,
     /** Tells the person the result on the page too (Up next has no control of its own that shows it). */
     private val announce: (String) -> Unit,
+    private val corrector: SeriesCorrector?,
 ) {
+    /** "Series and number": every copy of the entry; [after] runs once the servers have answered. */
+    fun onSeriesSave(name: String, number: String, after: () -> Unit = {}) = correct(after) { ids, c -> c.save(ids, name, number) }
+
+    /** The duplicate in the number's place ([otherIds]) is this book. */
+    fun onSeriesMerge(name: String, number: String, otherIds: List<String>, after: () -> Unit = {}) =
+        correct(after) { ids, c -> c.merge(ids, otherIds, name, number) }
+
+    fun onSeriesReset(after: () -> Unit = {}) = correct(after) { ids, c -> c.reset(ids); "Using the server's series." }
+
+    private fun correct(after: () -> Unit, action: suspend (List<String>, SeriesCorrector) -> String) {
+        val state = state()
+        val corrector = corrector ?: return
+        if (state.book == null) return
+        val ids = state.entry?.allSources?.map { it.book.id } ?: listOf(bookId)
+        scope.launch {
+            try {
+                // Leaving the page must not drop the write to the server half way.
+                announce(withContext(NonCancellable) { action(ids, corrector) })
+                after()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                announce("Could not save the series. Try again.")
+            }
+        }
+    }
+
     /** The heart: marks the book (every copy of a merged book) as a favourite, or unmarks every copy when any is one. */
     fun onFavouriteClicked() {
         val state = state()

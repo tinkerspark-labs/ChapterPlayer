@@ -1,5 +1,10 @@
 package com.chapterplayer.di
 
+import com.chapterplayer.data.series.DataStoreSeriesFixes
+import com.chapterplayer.data.series.LibrarySeriesServers
+import com.chapterplayer.data.series.SeriesCorrector
+import com.chapterplayer.data.series.SeriesServers
+import com.chapterplayer.data.series.SeriesFixRepository
 import com.chapterplayer.data.backup.BackupService
 import com.chapterplayer.data.backup.FullBackupService
 import com.chapterplayer.ui.settings.BackupViewModel
@@ -232,6 +237,7 @@ val commonStoreModule = module {
     // The same for Home's Next in your series shelf, kept apart: hiding there does not touch Continue Series.
     single<HiddenSeriesRepository>(HiddenNextToGetQualifier) { DataStoreHiddenSeries(get(SettingsStoreQualifier), NEXT_IN_SERIES_KEY) }
     single<SeriesCatalogRepository> { DataStoreSeriesCatalog(get(SettingsStoreQualifier)) }
+    single<SeriesFixRepository> { DataStoreSeriesFixes(get(SettingsStoreQualifier)) }
     // Each server's connections (Plex) and last sync; no secrets.
     single<ServerStatusStore> { DataStoreServerStatusStore(get(ServerStatusStoreQualifier)) }
 }
@@ -281,7 +287,7 @@ val commonServerModule = module {
         val settings = get<AppSettings>()
         SeriesCatalogLookup(get(), get(), get(), get(), settings, listOf(AudibleCatalogSource(get()) { settings.audibleStore.first() }))
     }
-    // The update check: one anonymous read of the public repository's latest release (see UpdateController).
+    // The update check: one anonymous read of the public repository's latest.json (see UpdateController).
     single<UpdateChecker> { GithubUpdateChecker(get()) }
     single { UpdateController(get(), get(), get(), get(), get(AppScopeQualifier)) }
     // Lives as long as the app: syncs servers whichever screen is open.
@@ -311,8 +317,11 @@ val commonServerModule = module {
 
 /** The book repository, the other copies of merged books, and the download states the lists show. */
 val commonRepositoryModule = module {
+    // Writes a corrected series to the app and to the servers that take it.
+    single<SeriesServers> { LibrarySeriesServers(get(), get(), getAll<LibrarySource>()) }
+    single { SeriesCorrector(get(), get(), get()) }
     single<BookRepository> { BookRepositoryImpl(
-            get(), get(), get(), get(), get(), getAll<LibrarySource>(), pendingDao = get(), bookmarkDao = get(), historyDao = get(),
+            get(), get(), get(), get(), get(), getAll<LibrarySource>(), seriesFixes = get(), pendingDao = get(), bookmarkDao = get(), historyDao = get(),
             inTransaction = { block ->
                 get<ChapterPlayerDatabase>().useWriterConnection { it.immediateTransaction { block() } }
             },
@@ -442,12 +451,12 @@ val commonViewModelModule = module {
             params.get<String>(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), get(), get(), get(),
             merging = get(), merges = get(), servers = get(), features = get(), favourites = get(), upNext = get(),
             copyDescriptions = get(),
-            library = get(),
+            library = get(), corrector = get(),
         ) }
     // Built with parametersOf(bookId) by the book long-press menu.
     viewModel { params -> BookActionsViewModel(
             params.get<String>(), get(), get(), get(), get(), get(), get(), get(IoDispatcherQualifier), get(), get(), get(),
-            merging = get(), servers = get(), features = get(), favourites = get(), upNext = get(), library = get(),
+            merging = get(), servers = get(), features = get(), favourites = get(), upNext = get(), library = get(), corrector = get(),
         ) }
     // The other copies' descriptions a book details page asked for, kept for the app session.
     single { CopyDescriptions() }

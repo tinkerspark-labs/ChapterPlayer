@@ -182,21 +182,21 @@ class MergedLibraryTest {
             while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x] }
             return x
         }
-        fun tryJoin(a: String, b: String) {
+        fun tryJoin(a: String, b: String, chosen: Boolean = false) {
             val ra = find(index.getValue(a))
             val rb = find(index.getValue(b))
             if (ra == rb) return
             val left = members[ra]
             val right = members[rb]
             val leftServers = left.mapTo(HashSet()) { byId.getValue(it).book.serverId }
-            if (right.any { byId.getValue(it).book.serverId in leftServers }) return
+            if (!chosen && right.any { byId.getValue(it).book.serverId in leftServers }) return
             if (left.any { l -> right.any { r -> legacyPairKey(l, r) in splits } }) return
             val (root, child) = if (ra < rb) ra to rb else rb to ra
             parent[child] = root
             members[root].addAll(members[child])
             members[child].clear()
         }
-        for (pair in forced) tryJoin(pair.first, pair.second)
+        for (pair in forced) tryJoin(pair.first, pair.second, chosen = true)
         for (c in automatic) tryJoin(c.a, c.b)
         val emitted = HashSet<Int>()
         val result = ArrayList<BrowseItem>(byId.size)

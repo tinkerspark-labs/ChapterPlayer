@@ -9,9 +9,9 @@ import kotlin.math.max
  * One entry for a book that several servers have. Matching is conservative: the same normalised title, authors that
  * agree ([authorsAgree]: the same people in any order or name format, or a whole author list inside another's) and
  * lengths within 2% or 5 minutes; when a length is unknown (0, a Plex album not opened yet) every author must agree
- * instead (the same name parts, [authorNameParts]) and the entry shows the known length. Two books of one
- * server never join, and a group holds at most one book per server. The user's corrections ([MergeOverrides]) win:
- * a split keeps a pair apart (also through a third member), a manual merge joins a pair whatever the titles say.
+ * instead (the same name parts, [authorNameParts]) and the entry shows the known length. Matching never joins two
+ * books of one server. The user's corrections ([MergeOverrides]) win: a split keeps a pair apart (also through a
+ * third member), a manual merge joins a pair whatever the titles or servers say (a duplicate on one server).
  * Everything is sorted by book id before grouping, so the groups do not depend on the input order.
  *
  * The members are ordered (and the first is the primary, the one the lists show) by: a downloaded copy first, then a
@@ -231,21 +231,21 @@ fun duplicateGroups(books: List<com.chapterplayer.data.model.AudioBook>, overrid
         while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x] }
         return x
     }
-    fun tryJoin(a: String, b: String) {
+    fun tryJoin(a: String, b: String, chosen: Boolean = false) {
         val ra = find(index.getValue(a))
         val rb = find(index.getValue(b))
         if (ra == rb) return
         val left = members[ra]
         val right = members[rb]
         val leftServers = left.mapTo(HashSet()) { byId.getValue(it).serverId }
-        if (right.any { byId.getValue(it).serverId in leftServers }) return
+        if (!chosen && right.any { byId.getValue(it).serverId in leftServers }) return
         if (left.any { l -> right.any { r -> pairKey(l, r) in splits } }) return
         val (root, child) = if (ra < rb) ra to rb else rb to ra
         parent[child] = root
         members[root].addAll(members[child])
         members[child].clear()
     }
-    for (pair in forced) tryJoin(pair.first, pair.second)
+    for (pair in forced) tryJoin(pair.first, pair.second, chosen = true)
     for (c in automatic) tryJoin(c.a, c.b)
 
     val emitted = HashSet<Int>()
@@ -299,13 +299,17 @@ private fun withPrimary(primary: BrowseItem, ordered: List<BrowseItem>): BrowseI
     // so a book never drops out of its series because the primary is a Plex copy without one.
     val meta = metadataOrder(sources)
     val series = meta.firstOrNull { !it.book.seriesName.isNullOrBlank() }?.book
+    // A copy without the number takes it from another copy of the same series.
+    val number = series?.seriesSequence ?: meta.firstOrNull {
+        !it.book.seriesSequence.isNullOrBlank() && it.book.seriesName?.trim().equals(series?.seriesName?.trim(), ignoreCase = true)
+    }?.book?.seriesSequence
     val book = primary.book.copy(
         // A copy whose length is not known yet shows a known one.
         durationMs = primary.book.durationMs.takeIf { it > 0L } ?: sources.firstOrNull { it.book.durationMs > 0L }?.book?.durationMs ?: 0L,
         author = meta.firstOrNull { it.book.author.isNotBlank() }?.book?.author ?: primary.book.author,
         narrator = meta.firstOrNull { it.book.narrator.isNotBlank() }?.book?.narrator ?: primary.book.narrator,
         seriesName = series?.seriesName ?: primary.book.seriesName,
-        seriesSequence = if (series != null) series.seriesSequence else primary.book.seriesSequence,
+        seriesSequence = if (series != null) number else primary.book.seriesSequence,
     )
     return primary.copy(book = book, progress = newest, sources = sources)
 }
@@ -391,6 +395,7 @@ fun sourcesMark(item: BrowseItem): String? = if (item.isMerged) "${item.sources.
 fun sourcesDescription(item: BrowseItem): String? {
     if (!item.isMerged) return null
     val types = item.sources.map { it.book.source }.distinct().sortedBy { it.ordinal }
+    if (item.sources.map { it.book.serverId }.distinct().size == 1) return "${item.sources.size} copies on one server"
     if (types.size == 1) return "available from ${item.sources.size} ${types.single().longLabel()} servers"
     return "available from " + types.joinToString(" and ") { it.longLabel() }
 }

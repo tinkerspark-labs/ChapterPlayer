@@ -53,6 +53,9 @@ class FakeAppSettings(
     val lastUpdateCheckMsFlow = kotlinx.coroutines.flow.MutableStateFlow(0L)
     override val lastUpdateCheckMs: Flow<Long> = lastUpdateCheckMsFlow
     override suspend fun setLastUpdateCheckMs(ms: Long) { lastUpdateCheckMsFlow.value = ms }
+    val foundUpdateFlow = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    override val foundUpdate: Flow<String?> = foundUpdateFlow
+    override suspend fun setFoundUpdate(json: String?) { foundUpdateFlow.value = json }
     val skippedUpdateFlow = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     override val skippedUpdate: Flow<String?> = skippedUpdateFlow
     override suspend fun setSkippedUpdate(version: String) { skippedUpdateFlow.value = version }

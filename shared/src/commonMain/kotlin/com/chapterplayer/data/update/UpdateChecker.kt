@@ -1,50 +1,41 @@
 package com.chapterplayer.data.update
 
+import com.chapterplayer.data.remote.ApiJson
+import com.chapterplayer.data.remote.HttpStatusException
 import com.chapterplayer.domain.update.AvailableUpdate
-import com.chapterplayer.domain.update.ReleaseAsset
+import com.chapterplayer.domain.update.LATEST_JSON_URL
 import com.chapterplayer.domain.update.updateFrom
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
-import kotlinx.serialization.SerialName
+import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.Serializable
 
-private const val LATEST_RELEASE_API = "https://api.github.com/repos/tinkerspark-labs/ChapterPlayer/releases/latest"
-
-/** Asks where the newest release is. Throws when it cannot be read; null means the installed app is the newest. */
+/** Asks what the newest release is. Throws when it cannot be read; null means there is nothing newer to offer. */
 fun interface UpdateChecker {
     suspend fun latest(installed: String): AvailableUpdate?
 }
 
 /**
- * One anonymous GET to the public repository's latest release. The request carries no version, no id and no token: GitHub
+ * One anonymous GET of the public repository's latest.json. The request carries no version, no id and no token: GitHub
  * sees an address and the name "ChapterPlayer", nothing else.
  */
 class GithubUpdateChecker(private val client: HttpClient) : UpdateChecker {
     override suspend fun latest(installed: String): AvailableUpdate? {
-        val release: ReleaseDto = client.get(LATEST_RELEASE_API) {
-            header(HttpHeaders.UserAgent, "ChapterPlayer")
-            header(HttpHeaders.Accept, "application/vnd.github+json")
-        }.body()
-        return updateFrom(release.tag, release.body.orEmpty(), release.assets.mapNotNull { it.asset() }, installed)
+        val text = try {
+            client.get(LATEST_JSON_URL) { header(HttpHeaders.UserAgent, "ChapterPlayer") }.bodyAsText()
+        } catch (e: HttpStatusException) {
+            // A release without the file (0.5.22 and older) is nothing to offer, not a failure.
+            if (e.status == HttpStatusCode.NotFound) return null
+            throw e
+        }
+        // Decoded by hand: GitHub serves the file as application/octet-stream, which the client's JSON plugin ignores.
+        val latest = ApiJson.decodeFromString<LatestDto>(text)
+        return updateFrom(latest.version, latest.notes, latest.apkUrl, latest.size, installed)
     }
 }
 
 @Serializable
-internal data class ReleaseDto(
-    @SerialName("tag_name") val tag: String = "",
-    @SerialName("body") val body: String? = null,
-    @SerialName("assets") val assets: List<AssetDto> = emptyList(),
-)
-
-@Serializable
-internal data class AssetDto(
-    @SerialName("name") val name: String = "",
-    @SerialName("size") val size: Long = 0,
-    @SerialName("url") val apiUrl: String? = null,
-    @SerialName("browser_download_url") val url: String? = null,
-) {
-    fun asset() = url?.let { ReleaseAsset(name, it, apiUrl.orEmpty(), size) }
-}
+internal data class LatestDto(val version: String = "", val notes: String = "", val apkUrl: String = "", val size: Long = 0)

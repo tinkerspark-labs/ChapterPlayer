@@ -22,6 +22,15 @@ Keep it current when this area changes.
   - the rows are pure (`bookActionItems`);
   - Mark as finished uses `BookRepository.markFinished` on the entry's copy played last and the shared `markResultText`.
 
+## Series corrections
+- "Series and number" (book menu and details ⋮): `SeriesCorrector` keeps a `SeriesFix` per copy (`series_fixes` in the settings store, so the full backup carries it), applied in `LibraryCache` to every book list and to the details; it wins until "Use the server's".
+- Audiobookshelf is written too (`PATCH api/items/{id}/media`). It removes every series left out, so the current list is read first and sent back with at most one changed (`seriesWrite`); no list, or a series the server does not name (two unnumbered series arrive joined as "A, B"), means no write. Jellyfin and Plex are never written.
+- A merged book takes a missing number from another copy of the same series.
+- The dialog offers the library's series names (`SeriesShelf.kt`, this author's first). A number another book of the series already has is named, with "Same book: merge them" (`SeriesCorrector.merge`: an app-only merge, then this book's series; the other is not written) or "Keep both". Only an exact number clashes, not a box set's range.
+
+The book page names the source of a book with one copy ("Source", type and server name).
+A manual merge also pins the copies already joined automatically, until "Not the same book".
+
 ## Missing books in a series
 - Setting `missingBooksLookup` (Settings, Library; off by default). `SeriesCatalogLookup` asks the person's Audiobookshelf server (`/api/search/books`, provider audible) for a series, at most weekly per series, failures silent; `knownBooksOf` reads the results; `SeriesCatalogRepository` keeps them in the settings DataStore.
 - Store: Settings, Library has an Audible store picker (`AudibleStore`, default United States): it names the server's metadata provider (`audible.uk` and so on) and the search link's address; changing it clears the saved lists. Backup: a store that finds nothing falls back to the United States one; a gap in the numbers is searched as "<series> book N" (six at most).
@@ -79,7 +88,7 @@ Keep it current when this area changes.
 
 - A book several servers have is ONE entry:
   - `domain/browse/MergedSources.kt`:
-    - `mergeDuplicates`: same normalised title and agreeing authors (`authorsAgree`: the same first author, or the same name parts in any order or format, or a whole author list inside another; never one shared surname), lengths within 2% or 5 min, never two books of one server;
+    - `mergeDuplicates`: same normalised title and agreeing authors (`authorsAgree`: the same first author, or the same name parts in any order or format, or a whole author list inside another; never one shared surname), lengths within 2% or 5 min, never two books of one server (only the user's own "Merge with…" joins those, for a duplicate);
     - `BrowseItem.sources` holds the members, primary first: the copy `chosenPlaySource` picks when it decides, else downloaded, the play choice's copy when reachable, reachable, the play choice's copy, ABS;
     - series, author and narrator come from any member, ABS first;
     - the entry's progress is the member played last, and Android Auto, the widgets and the notification (which cannot ask) resume that copy via `resumeCopy`, except that a downloaded copy that can play is always resumed first (no stream when a copy is on the phone);

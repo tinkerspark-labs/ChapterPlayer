@@ -4,6 +4,8 @@ import com.chapterplayer.data.AppInfo
 import com.chapterplayer.data.settings.AppSettings
 import com.chapterplayer.domain.update.AvailableUpdate
 import com.chapterplayer.domain.update.updateDue
+import com.chapterplayer.domain.whatsnew.isNewerVersion
+import com.chapterplayer.domain.whatsnew.releaseVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -15,14 +17,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 private const val UNREACHABLE = "Could not reach the releases page. Check your connection and try again."
 private const val DOWNLOAD_FAILED = "The download failed. Check your connection and try again."
 
 /**
- * Looks for a newer release when the app comes to the front (not twice within 30 seconds) and in the background about twice
- * a day, and fetches and installs it when the person taps Update now. One check or download runs at a time. Nothing installs
+ * Looks for a newer release when the app comes to the front and in the background, automatically at most once in 6 hours
+ * ([checkNow] always asks), and fetches and installs it when the person taps Update now. One check or download runs at a time. Nothing installs
  * without that tap; "Download in background" only fetches the file ahead. Later is remembered until the app is next opened,
  * Skip for that version for good. A tap's download and install run in [scope] (the app's), not in the pop-up that was tapped,
  * which closes the moment the download starts.
@@ -69,14 +72,22 @@ class UpdateController(
     /** The app came to the front: whatever was put off with Later is offered again, then the check runs if it is due. */
     suspend fun checkIfDue() {
         postponed.value = null
-        if (!settings.updateCheckEnabled.first()) return
-        if (!updateDue(settings.lastUpdateCheckMs.first(), clock())) return
-        check(manual = false)
+        checkAutomatically()
     }
 
-    /** The background worker's check: no gap, but the same switch. */
+    /** The automatic check (also the background worker's): only when switched on and 6 hours after the last one. */
     suspend fun checkAutomatically() {
-        if (settings.updateCheckEnabled.first()) check(manual = false)
+        if (!settings.updateCheckEnabled.first()) return
+        if (updateDue(settings.lastUpdateCheckMs.first(), clock())) check(manual = false) else offerFound()
+    }
+
+    /** Between checks, or after a restart: offers what the last check found, if it is still newer than this app. */
+    private suspend fun offerFound() {
+        val json = settings.foundUpdate.first() ?: return
+        val found = runCatching { Json.decodeFromString<AvailableUpdate>(json) }.getOrNull() ?: return
+        if (isNewerVersion(found.version, releaseVersion(appInfo.versionName))) {
+            current.compareAndSet(UpdateState.Idle, UpdateState.Available(found))
+        }
     }
 
     suspend fun checkNow() = check(manual = true)
@@ -119,6 +130,8 @@ class UpdateController(
             val before = current.value
             if (manual) current.value = UpdateState.Checking
             val update = try {
+                // Noted before asking, so a failed try also waits its 6 hours before the next automatic one.
+                settings.setLastUpdateCheckMs(clock())
                 checker.latest(appInfo.versionName)
             } catch (e: Exception) {
                 if (e is CancellationException) {
@@ -129,7 +142,7 @@ class UpdateController(
                 if (manual) current.value = UpdateState.Failed(UNREACHABLE, null)
                 return
             }
-            settings.setLastUpdateCheckMs(clock())
+            settings.setFoundUpdate(update?.let { Json.encodeToString(it) })
             if (update == null) {
                 current.value = UpdateState.UpToDate
                 installer.cleanUp(null)

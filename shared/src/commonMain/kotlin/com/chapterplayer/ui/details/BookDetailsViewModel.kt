@@ -1,5 +1,6 @@
 package com.chapterplayer.ui.details
 
+import com.chapterplayer.data.series.SeriesCorrector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chapterplayer.data.DownloadStates
@@ -61,6 +62,7 @@ class BookDetailsViewModel(
     private val copyDescriptions: CopyDescriptions = CopyDescriptions(),
     /** The app's one merged library (one merge shared by every reader); without Koin (tests) a private one. */
     private val library: MergedLibrary = MergedLibrary(books, downloads, merging),
+    corrector: SeriesCorrector? = null,
 ) : ViewModel() {
 
     private val live = MutableStateFlow(LiveDetails())
@@ -75,7 +77,7 @@ class BookDetailsViewModel(
         downloadController, notifications, merging, merges, servers, features, favourites, upNext, library,
         live, selectedTab,
         // The page shows results in its own controls; only the long-press menu reports them ([BookActionsViewModel]).
-        report = {}, announce = ::announce,
+        report = {}, announce = ::announce, corrector = corrector,
     )
 
     val uiState: StateFlow<BookDetailsUiState> = controls.uiState
@@ -141,6 +143,14 @@ class BookDetailsViewModel(
     fun onRemoveDownloadConfirmed() = controls.downloads.onRemoveDownloadConfirmed()
 
     fun onRemoveDownloadDismissed() = controls.downloads.onRemoveDownloadDismissed()
+
+    val seriesCorrected = controls.seriesCorrected
+    val seriesShelf = controls.seriesShelf
+    fun onSeriesMerge(name: String, number: String, otherIds: List<String>) = controls.lists.onSeriesMerge(name, number, otherIds, ::retry)
+
+    // The page's series line comes from the server's details, so it is read again.
+    fun onSeriesSave(name: String, number: String) = controls.lists.onSeriesSave(name, number, ::retry)
+    fun onSeriesReset() = controls.lists.onSeriesReset(::retry)
 
     /** The heart: marks the book (every copy of a merged book) as a favourite, or unmarks every copy when any is one. */
     fun onFavouriteClicked() = controls.lists.onFavouriteClicked()

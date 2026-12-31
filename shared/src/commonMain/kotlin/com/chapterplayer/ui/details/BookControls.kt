@@ -1,5 +1,6 @@
 package com.chapterplayer.ui.details
 
+import com.chapterplayer.data.series.SeriesCorrector
 import com.chapterplayer.data.model.AudioBook
 import com.chapterplayer.data.connectivity.ConnectivityMonitor
 import com.chapterplayer.data.downloads.DownloadController
@@ -15,6 +16,7 @@ import com.chapterplayer.data.repository.ServerRepository
 import com.chapterplayer.data.merge.BookMergeRepository
 import com.chapterplayer.data.merge.SourceMerging
 import com.chapterplayer.domain.browse.BrowseItem
+import com.chapterplayer.domain.browse.SeriesShelf
 import com.chapterplayer.domain.browse.chosenPlaySource
 import com.chapterplayer.domain.browse.entryContaining
 import com.chapterplayer.domain.browse.rankedMergeCandidates
@@ -74,6 +76,7 @@ internal class BookControls(
     private val selectedTab: StateFlow<DetailsTab>,
     private val report: (String) -> Unit,
     announce: (String) -> Unit,
+    private val corrector: SeriesCorrector? = null,
 ) {
 
     private val local = MutableStateFlow(BookLocal())
@@ -137,10 +140,17 @@ internal class BookControls(
     val ownBook: Flow<AudioBook?> = whole.map { it.book }
     val entry: Flow<BrowseItem?> = whole.map { it.entry }
 
-    val lists = ListHandlers(scope, bookId, books, favourites, upNext, controller, { uiState.value }, report, announce)
+    val lists = ListHandlers(scope, bookId, books, favourites, upNext, controller, { uiState.value }, report, announce, corrector)
     val downloads = DownloadHandlers(
         scope, bookId, books, downloadController, notifications, { uiState.value }, sourceSheet, copySizes, confirmingRemove, report,
     )
+
+    /** Whether any copy of this book carries a series correction (the dialog then offers the server's). */
+    val seriesCorrected: Flow<Boolean> = combine(whole, corrector?.corrected ?: flowOf(emptyMap())) { w, fixes ->
+        (w.entry?.allSources?.map { it.book.id } ?: listOf(bookId)).any { it in fixes }
+    }
+
+    val seriesShelf: Flow<SeriesShelf> = whole.map { SeriesShelf(it.all, it.entry) }
 
     val uiState: StateFlow<BookDetailsUiState> = combine(
         wholeAndExtras, books.observeProgress(bookId), live, selectedTab, env

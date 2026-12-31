@@ -1,5 +1,10 @@
 package com.chapterplayer.data.source
 
+import com.chapterplayer.data.model.SeriesRef
+import com.chapterplayer.data.remote.abs.dto.AbsSeriesDto
+import com.chapterplayer.domain.browse.SeriesFix
+import com.chapterplayer.domain.browse.SeriesNotMatchedException
+import com.chapterplayer.domain.browse.seriesWrite
 import com.chapterplayer.data.model.AudioBook
 import com.chapterplayer.data.model.BookCollection
 import com.chapterplayer.data.model.BookDetails
@@ -175,6 +180,17 @@ class AbsLibrarySource(
 
     override suspend fun fetchListeningStats(server: ServerConfig): ServerListeningStats =
         authorizer.authorized(server) { bearerToken -> api.getListeningStats(server.baseUrl, bearerToken) }.toServerListeningStats()
+
+    override suspend fun saveSeries(server: ServerConfig, bookId: String, replaced: List<String>, fix: SeriesFix): Boolean {
+        authorizer.authorized(server) { bearerToken ->
+            val itemId = bookId.toServerItemId()
+            val current = api.getItemSeries(server.baseUrl, bearerToken, itemId).map { SeriesRef(it.name, it.sequence) }
+            val next = seriesWrite(current, replaced, fix.name, fix.number)
+                ?: throw SeriesNotMatchedException(current.map { it.name.trim() })
+            api.patchSeries(server.baseUrl, bearerToken, itemId, next.map { AbsSeriesDto(it.name, it.sequence) })
+        }
+        return true
+    }
 
     override suspend fun createBookmark(server: ServerConfig, bookId: String, timeSec: Long, title: String) {
         authorizer.authorized(server) { bearerToken ->

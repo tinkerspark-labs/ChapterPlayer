@@ -1,5 +1,6 @@
 package com.chapterplayer.ui.details
 
+import com.chapterplayer.data.series.SeriesCorrector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chapterplayer.data.DownloadStates
@@ -45,6 +46,7 @@ class BookActionsViewModel(
     favourites: FavouritesRepository = NoFavourites,
     upNext: UpNextRepository = NoUpNext,
     library: MergedLibrary = MergedLibrary(books, downloadStates, merging),
+    corrector: SeriesCorrector? = null,
 ) : ViewModel() {
 
     private val _message = MutableStateFlow<String?>(null)
@@ -55,7 +57,7 @@ class BookActionsViewModel(
         downloadController, notifications, merging, merges = null, servers, features, favourites, upNext, library,
         // No server details and no tabs: the menu has neither.
         live = MutableStateFlow(LiveDetails()), selectedTab = MutableStateFlow(DetailsTab.CHAPTERS),
-        report = ::report, announce = ::report,
+        report = ::report, announce = ::report, corrector = corrector,
     )
 
     val uiState: StateFlow<BookDetailsUiState> = controls.uiState
@@ -84,6 +86,12 @@ class BookActionsViewModel(
 
     fun onSourceChosen(copyId: String) = controls.onSourceChosen(copyId)
     fun onSourceSheetDismissed() = controls.onSourceSheetDismissed()
+
+    val seriesCorrected = controls.seriesCorrected
+    val seriesShelf = controls.seriesShelf
+    fun onSeriesMerge(name: String, number: String, otherIds: List<String>) = controls.lists.onSeriesMerge(name, number, otherIds)
+    fun onSeriesSave(name: String, number: String) = controls.lists.onSeriesSave(name, number)
+    fun onSeriesReset() = controls.lists.onSeriesReset()
 
     fun onFavouriteClicked() = controls.lists.onFavouriteClicked()
     fun onMarkClicked() = controls.lists.onMarkClicked()

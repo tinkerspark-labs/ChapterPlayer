@@ -26,7 +26,7 @@ private const val FIRST_REDIRECT = 301
 private const val LAST_REDIRECT = 308
 
 /**
- * Fetches a release's APK from GitHub's asset API: the API answers with a redirect to short-lived storage, followed here by hand
+ * Fetches a release's APK from its download link: GitHub answers with a redirect to short-lived storage, followed here by hand
  * (https only, a few hops) because the client follows none. The request is anonymous. The file is written to `<target>.part` and
  * renamed only when its length is exactly the size the release lists, so a partial file is never taken for an update.
  */
@@ -36,7 +36,7 @@ internal class ApkFileDownloader(private val client: HttpClient, private val sta
         val part = File(target.path + ".part")
         part.delete()
         try {
-            var url = apk.apiUrl
+            var url = apk.url
             var hop = 0
             while (true) {
                 val next = guarded { started ->

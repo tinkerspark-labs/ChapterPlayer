@@ -188,6 +188,7 @@ class BookDetailsMergeTest {
         assertEquals(listOf("ABS", "Plex"), state().sources.map { it.typeLabel })
         assertEquals(listOf("Home ABS", "Home Plex"), state().sources.map { it.serverName })
         assertEquals("available from Audiobookshelf and Plex", state().sourcesDescription)
+        assertNull(state().onlySource)
         assertTrue(state().canSplit)
         assertTrue(state().canMerge)
     }
@@ -261,6 +262,7 @@ class BookDetailsMergeTest {
         val s = Setup(listOf(abs("a"), abs("x", title = "Other")), "a")
         val state = collect(s)
         assertTrue(state().sources.isEmpty())
+        assertEquals("ABS · Home ABS", state().onlySource)
         assertFalse(state().canSplit)
         s.vm.onResumeClicked()
         assertNull(state().sourceSheet)
@@ -621,11 +623,11 @@ class BookDetailsMergeTest {
     }
 
     @Test
-    fun `merge with searches the other servers' books and merges the chosen one`() = runTest {
+    fun `merge with searches the other books and merges the chosen one`() = runTest {
         val s = Setup(listOf(abs("a"), plex("q").copy(title = "Something else"), abs("x", title = "Other")), "a")
         val state = collect(s)
         s.vm.onMergeWithClicked()
-        assertEquals(listOf("q"), state().mergeSheet?.candidates?.map { it.bookId })
+        assertEquals(listOf("x", "q"), state().mergeSheet?.candidates?.map { it.bookId })
         s.vm.onMergeQueryChanged("nothing like it")
         assertEquals(emptyList(), state().mergeSheet?.candidates)
         s.vm.onMergeQueryChanged("something")

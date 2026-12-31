@@ -1,5 +1,7 @@
 package com.chapterplayer.data.repository
 
+import com.chapterplayer.data.series.NoSeriesFixes
+import com.chapterplayer.data.series.SeriesFixRepository
 import com.chapterplayer.data.local.dao.BookDao
 import com.chapterplayer.data.local.dao.BookmarkDao
 import com.chapterplayer.data.local.dao.HistoryDao
@@ -61,6 +63,7 @@ class BookRepositoryImpl(
      * it to the start, so the book stands where its row now does (0) and the player's saves do not write the old place back.
      */
     private val rewindLoaded: suspend (bookId: String) -> Unit = {},
+    seriesFixes: SeriesFixRepository = NoSeriesFixes,
 ) : BookRepository {
 
     private val link = ServerLink(bookDao, progressDao, servers, sources, onConnectionFailure)
@@ -69,7 +72,7 @@ class BookRepositoryImpl(
     private val saver = ProgressSaver(bookDao, progressDao, pendingDao, inTransaction, clock, onQueued, mirrorPeers, link, queue, state)
     private val marks = MarkFinished(bookDao, progressDao, pendingDao, inTransaction, clock, onQueued, markServerWaitMs, rewindLoaded, link, queue, state)
     private val reports = SessionReports(progressDao, servers, sources, clock, onQueued, link, queue, state)
-    private val library = LibraryCache(bookDao, collectionDao, libraryDao, servers, sources, inTransaction, clock)
+    private val library = LibraryCache(bookDao, collectionDao, libraryDao, servers, sources, inTransaction, clock, seriesFixes)
     private val history = HistoryStore(historyDao, inTransaction)
     private val bookmarks = BookmarkStore(bookmarkDao, bookDao, inTransaction, clock, link::serverAndSource)
 

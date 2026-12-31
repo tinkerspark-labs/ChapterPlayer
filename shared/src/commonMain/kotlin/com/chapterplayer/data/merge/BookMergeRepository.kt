@@ -54,12 +54,13 @@ class RoomBookMergeRepository(private val dao: BookMergeDao) : BookMergeReposito
     }
 
     override suspend fun merge(bookId: String, otherId: String, group: Collection<String>, otherGroup: Collection<String>) {
-        val row = mergeRow(bookId, otherId, KIND_MERGE) ?: return
+        if (bookId == otherId) return
         for (a in (group + bookId).distinct()) for (b in (otherGroup + otherId).distinct()) {
             val split = mergeRow(a, b, KIND_SPLIT) ?: continue
             dao.deleteKind(split.bookIdA, split.bookIdB, KIND_SPLIT)
         }
-        dao.upsertAll(listOf(row))
+        // Every copy of both is named: with two copies of one server, matching alone would leave one of them out.
+        dao.upsertAll((group + otherGroup + otherId).distinct().mapNotNull { mergeRow(bookId, it, KIND_MERGE) })
     }
 
     override suspend fun forgetBooks(bookIds: Collection<String>) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,19 +66,27 @@ private fun rowDetail(row: SourceRow): String? {
 
 internal const val LAST_PLAYED_TEXT = "Last played"
 
-/** The Sources section of a merged book: each copy with its type, server and state. */
+/** The Sources section: each copy of a merged book with its type, server and state, else where the one copy is from. */
 @Composable
-internal fun SourcesSection(rows: List<SourceRow>, description: String?) {
-    if (rows.isEmpty()) return
+internal fun SourcesSection(rows: List<SourceRow>, description: String?, onlySource: String?) {
+    if (rows.isEmpty() && onlySource == null) return
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
         Text(
-            text = "Sources",
+            text = if (onlySource == null) "Sources" else "Source",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() }
         )
         description?.let {
             Text(text = it.replaceFirstChar { c -> c.uppercaseChar() }, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+        }
+        onlySource?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 6.dp)
+            )
         }
         rows.forEach { row ->
             Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -128,16 +138,22 @@ internal fun SourceSheet(sheet: SourceSheetUi, actions: SourceActions) {
     }
 }
 
-/** The ⋮ of the details page: "Not the same book" on a merged book, "Merge with…" on any book. */
+/** The ⋮ of the details page: "Series and number" and "Merge with…" on any book, "Not the same book" on a merged one. */
 @Composable
-internal fun DetailsOverflowMenu(canSplit: Boolean, canMerge: Boolean, actions: SourceActions) {
-    if (!canSplit && !canMerge) return
+internal fun DetailsOverflowMenu(canSplit: Boolean, canMerge: Boolean, actions: SourceActions, onEditSeries: (() -> Unit)? = null) {
+    if (!canSplit && !canMerge && onEditSeries == null) return
     var open by remember { mutableStateOf(false) }
     Box(modifier = Modifier.size(48.dp)) {
         IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Default.MoreVert, contentDescription = "More options", tint = TextSecondary)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = SurfaceElevated) {
+            if (onEditSeries != null) {
+                DropdownMenuItem(
+                    text = { Text("Series and number", style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { open = false; onEditSeries() }
+                )
+            }
             if (canSplit) {
                 DropdownMenuItem(
                     text = { Text("Not the same book", style = MaterialTheme.typography.bodyLarge) },
@@ -154,12 +170,17 @@ internal fun DetailsOverflowMenu(canSplit: Boolean, canMerge: Boolean, actions: 
     }
 }
 
-/** "Merge with…": search the books of the other servers and pick the one that is the same book. */
+/** "Merge with…": search the other books and pick the one that is the same book. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MergeWithSheet(sheet: MergeSheetUi, actions: SourceActions) {
-    ModalBottomSheet(onDismissRequest = actions.onMergeSheetDismissed, containerColor = SurfaceElevated) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    // Full height and padded by the keyboard: a half-height sheet leaves the search box underneath it.
+    ModalBottomSheet(
+        onDismissRequest = actions.onMergeSheetDismissed,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = SurfaceElevated
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding()) {
             Text(
                 text = "Merge with…",
                 style = MaterialTheme.typography.titleMedium,
@@ -167,7 +188,7 @@ internal fun MergeWithSheet(sheet: MergeSheetUi, actions: SourceActions) {
                 modifier = Modifier.padding(vertical = 8.dp).semantics { heading() }
             )
             Text(
-                text = "Pick the same book on another server. They show as one book from then on. The likeliest matches come first.",
+                text = "Pick the other copy of this book. They show as one book from then on. The likeliest matches come first.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -187,13 +208,13 @@ internal fun MergeWithSheet(sheet: MergeSheetUi, actions: SourceActions) {
             )
             if (sheet.candidates.isEmpty()) {
                 Text(
-                    text = "No book on another server matches.",
+                    text = "No book matches.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     modifier = Modifier.padding(vertical = 16.dp)
                 )
             }
-            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 420.dp)) {
                 items(sheet.candidates, key = { it.bookId }) { candidate ->
                     Column(
                         modifier = Modifier

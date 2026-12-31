@@ -74,7 +74,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Build the signed APK and bundle
         env:
@@ -100,6 +100,8 @@ jobs:
           mkdir release-files
           cp "$apk" "release-files/ChapterPlayer-$version.apk"
           cp "$aab" "release-files/ChapterPlayer-$version.aab"
+          # What the app reads to see whether there is a newer version.
+          bash scripts/latest-json.sh "$TAG" "release-files/ChapterPlayer-$version.apk" release-notes.md "$GITHUB_REPOSITORY" > release-files/latest.json
 
       - name: Remove the keystore
         if: always()

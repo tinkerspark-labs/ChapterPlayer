@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private class FakeInstaller : ApkInstaller {
@@ -95,7 +96,12 @@ class UpdateControllerTest {
         val c = controller()
         c.checkIfDue()
         assertEquals(UpdateState.Idle, c.state.value)
-        assertEquals(0L, settings.lastUpdateCheckMsFlow.value)
+        fails = false
+        controller().checkIfDue()
+        assertEquals(1, calls)
+        now += UPDATE_CHECK_MIN_GAP_MS
+        controller().checkIfDue()
+        assertEquals(2, calls)
     }
 
     @Test
@@ -348,13 +354,53 @@ class UpdateControllerTest {
     }
 
     @Test
-    fun `the background worker checks without the gap and only when switched on`() = runTest {
+    fun `automatic checks are six hours apart across restarts and the background`() = runTest {
+        assertEquals(6 * 60 * 60 * 1000L, UPDATE_CHECK_MIN_GAP_MS)
+        controller().checkIfDue()
+        now += UPDATE_CHECK_MIN_GAP_MS - 1
+        controller().checkAutomatically()
+        controller().checkIfDue()
+        assertEquals(1, calls)
+        now += 1
+        controller().checkAutomatically()
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun `check now ignores the gap`() = runTest {
         val c = controller()
         c.checkIfDue()
-        c.checkAutomatically()
+        c.checkNow()
         assertEquals(2, calls)
+    }
+
+    @Test
+    fun `an update already found is offered again after a restart without asking`() = runTest {
+        controller().checkIfDue()
+        val restarted = controller()
+        restarted.checkIfDue()
+        assertEquals(UpdateState.Available(newer), restarted.state.value)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `a stored update is dropped once it is installed or no longer offered`() = runTest {
+        controller().checkIfDue()
+        val updated = UpdateController(
+            checker = { calls++; null }, settings = settings, appInfo = object : AppInfo { override val versionName = "0.5.15" },
+            installer = installer, scope = this, clock = { now },
+        )
+        updated.checkIfDue()
+        assertEquals(UpdateState.Idle, updated.state.value)
+        answer = null
+        controller().checkNow()
+        assertNull(settings.foundUpdateFlow.value)
+    }
+
+    @Test
+    fun `the background worker checks only when switched on`() = runTest {
         settings.updateCheckEnabledFlow.value = false
-        c.checkAutomatically()
-        assertEquals(2, calls)
+        controller().checkAutomatically()
+        assertEquals(0, calls)
     }
 }

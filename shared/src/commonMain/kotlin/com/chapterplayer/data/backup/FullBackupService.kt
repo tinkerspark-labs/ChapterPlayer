@@ -74,7 +74,8 @@ private val FullJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 // These belong to the phone, or to what was downloaded or cached on it.
 private val PHONE_ONLY = setOf(
     "download_wifi_only", "download_storage_limit_bytes", "download_location_id", "resume_on_car_connect",
-    "battery_prompt_shown", "last_seen_version", "last_update_check_ms", "dismissed_update", "series_catalog",
+    "battery_prompt_shown", "last_seen_version", "last_update_check_ms", "dismissed_update",
+    "found_update", "series_catalog",
 )
 
 private fun travels(key: String) = key !in PHONE_ONLY && !key.startsWith("auto_dl_handled:")

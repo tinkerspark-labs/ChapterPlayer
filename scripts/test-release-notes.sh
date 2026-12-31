@@ -49,5 +49,13 @@ run v0.5.3 >/dev/null; check "a version with an empty section fails" 1 "$?"
 printf 'android {\n    defaultConfig {\n        versionName = "9.9.9"\n    }\n}\n' > "$tmp/build.gradle.kts"
 run v9.9.9 >/dev/null; check "a version with no section fails" 1 "$?"
 
+# latest.json, which the app reads to see whether there is a newer version.
+printf 'android {\n    defaultConfig {\n        versionCode = 27\n        versionName = "0.5.5"\n    }\n}\n' > "$tmp/build.gradle.kts"
+printf 'x%.0s' 1 2 3 4 5 > "$tmp/app.apk"
+printf -- '- A "quoted" thing.\n- Another.\n' > "$tmp/notes.md"
+out=$(GRADLE_FILE="$tmp/build.gradle.kts" bash "$here/latest-json.sh" v0.5.5 "$tmp/app.apk" "$tmp/notes.md" owner/repo); code=$?
+check "latest.json exit" 0 "$code"
+check "latest.json" '{"version":"0.5.5","versionCode":27,"apkUrl":"https://github.com/owner/repo/releases/download/v0.5.5/ChapterPlayer-0.5.5.apk","size":5,"notes":"- A \"quoted\" thing.\n- Another."}' "$(printf '%s' "$out" | tr -d '\r')"
+
 [ "$fail" -eq 0 ] && echo "test-release-notes: ok"
 exit "$fail"

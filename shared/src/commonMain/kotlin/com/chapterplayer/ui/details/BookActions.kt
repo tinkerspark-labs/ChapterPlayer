@@ -23,6 +23,8 @@ enum class BookActionKind {
     DOWNLOAD_ANOTHER,
     /** Another copy's download control (see [BookActionItem.copyId]). */
     COPY_DOWNLOAD,
+    /** "Series and number": correct where the book is in its series. */
+    EDIT_SERIES,
     SERIES, MORE_BY, DETAILS,
 }
 
@@ -53,6 +55,8 @@ fun bookActionItems(
     selectable: Boolean = false,
     /** The book is a tile of Home's Continue Series shelf: "Remove from Continue Series" follows Mark. */
     removableFromContinue: Boolean = false,
+    /** Series corrections are offered ("Series and number", after Go to series). */
+    editableSeries: Boolean = false,
 ): List<BookActionItem> {
     if (state.book == null) return emptyList()
     val items = mutableListOf<BookActionItem>()
@@ -81,6 +85,7 @@ fun bookActionItems(
         }
     }
     state.links.series?.let { items += BookActionItem(BookActionKind.SERIES, "Go to series", subtitle = it.title) }
+    if (editableSeries) items += BookActionItem(BookActionKind.EDIT_SERIES, "Series and number")
     state.links.authors.firstOrNull()?.let { items += BookActionItem(BookActionKind.MORE_BY, "More by ${it.title}") }
     items += BookActionItem(BookActionKind.DETAILS, "Book details")
     return items

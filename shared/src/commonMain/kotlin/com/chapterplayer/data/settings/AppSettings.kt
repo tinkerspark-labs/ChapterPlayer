@@ -81,6 +81,10 @@ interface AppSettings {
     val lastUpdateCheckMs: Flow<Long>
     suspend fun setLastUpdateCheckMs(ms: Long)
 
+    /** The newer release the last check found (JSON), so it is offered again after a restart without asking GitHub. */
+    val foundUpdate: Flow<String?>
+    suspend fun setFoundUpdate(json: String?)
+
     /** The release version the person chose Skip for; the pop-up stays quiet about it, a newer one is offered. Null until then. */
     val skippedUpdate: Flow<String?>
     suspend fun setSkippedUpdate(version: String)
@@ -217,6 +221,7 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
         val lastUpdateCheck = longPreferencesKey("last_update_check_ms")
         // The key keeps its first name: the stored value is the version the person chose to skip.
         val skippedUpdate = stringPreferencesKey("dismissed_update")
+        val foundUpdate = stringPreferencesKey("found_update")
         val updateDownloadInBackground = booleanPreferencesKey("update_download_background")
         val playbackSpeed = floatPreferencesKey("playback_speed")
         val downloadWifiOnly = booleanPreferencesKey("download_wifi_only")
@@ -283,6 +288,7 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
     override val updateCheckEnabled: Flow<Boolean> = prefs.map { it[Keys.updateCheck] ?: true }
     override val lastUpdateCheckMs: Flow<Long> = prefs.map { it[Keys.lastUpdateCheck] ?: 0L }
     override val skippedUpdate: Flow<String?> = prefs.map { it[Keys.skippedUpdate] }
+    override val foundUpdate: Flow<String?> = prefs.map { it[Keys.foundUpdate] }
     override val updateDownloadInBackground: Flow<Boolean> = prefs.map { it[Keys.updateDownloadInBackground] ?: false }
 
     override val missingBooksLookup: Flow<Boolean> = prefs.map { it[Keys.missingBooksLookup] ?: false }
@@ -321,6 +327,9 @@ class DataStoreAppSettings(private val store: DataStore<Preferences>) : AppSetti
     override suspend fun setUpdateCheckEnabled(enabled: Boolean) { store.edit { it[Keys.updateCheck] = enabled } }
     override suspend fun setLastUpdateCheckMs(ms: Long) { store.edit { it[Keys.lastUpdateCheck] = ms } }
     override suspend fun setSkippedUpdate(version: String) { store.edit { it[Keys.skippedUpdate] = version } }
+    override suspend fun setFoundUpdate(json: String?) {
+        store.edit { if (json == null) it.remove(Keys.foundUpdate) else it[Keys.foundUpdate] = json }
+    }
     override suspend fun setUpdateDownloadInBackground(enabled: Boolean) { store.edit { it[Keys.updateDownloadInBackground] = enabled } }
     override suspend fun setAudibleStore(store: AudibleStore) { this.store.edit { it[Keys.audibleStore] = store.name } }
     override suspend fun setMissingBooksLookup(enabled: Boolean) { store.edit { it[Keys.missingBooksLookup] = enabled } }

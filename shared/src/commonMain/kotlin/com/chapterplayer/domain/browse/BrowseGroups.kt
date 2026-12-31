@@ -107,7 +107,8 @@ fun groupByCollection(items: List<BrowseItem>, collections: List<BookCollection>
     
     for (collection in collections) {
         val lookup = byServer[collection.serverId] ?: continue
-        val collectionItems = collection.bookIds.distinct().mapNotNull { lookup[it] }
+        // Two ids of one collection can be one merged entry.
+        val collectionItems = collection.bookIds.mapNotNull { lookup[it] }.distinct()
         
         if (collectionItems.isNotEmpty()) {
             groups.add(BookGroup("${collection.serverId}/${collection.id}", collection.name, collectionItems))

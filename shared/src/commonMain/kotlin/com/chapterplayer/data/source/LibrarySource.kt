@@ -1,5 +1,6 @@
 package com.chapterplayer.data.source
 
+import com.chapterplayer.domain.browse.SeriesFix
 import com.chapterplayer.data.model.AudioBook
 import com.chapterplayer.data.playback.PlaybackSession
 import com.chapterplayer.domain.playback.Bookmark
@@ -113,6 +114,9 @@ interface LibrarySource {
 
     /** The user's own listening history on [server] (days and per-book totals); null for a source without one. Throws when the call fails. */
     suspend fun fetchListeningStats(server: ServerConfig): ServerListeningStats? = null
+
+    /** Writes a corrected series to the server, keeping the book's other series; false when this server is never written. */
+    suspend fun saveSeries(server: ServerConfig, bookId: String, replaced: List<String>, fix: SeriesFix): Boolean = false
 
     /**
      * Everything one sync stores, read in one go. A source that can share work between the three reads

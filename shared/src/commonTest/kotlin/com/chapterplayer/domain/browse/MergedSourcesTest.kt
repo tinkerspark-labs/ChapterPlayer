@@ -228,9 +228,18 @@ class MergedSourcesTest {
     }
 
     @Test
-    fun `a manual merge never puts two books of one server together`() {
-        val result = merge(listOf(item("a", "abs1"), item("b", "abs1")), MergeOverrides(merges = setOf("a" to "b")))
-        assertEquals(2, result.size)
+    fun `a manual merge joins two books of one server but matching never does`() {
+        val both = listOf(item("a", "abs1"), item("b", "abs1"))
+        assertEquals(2, merge(both).size)
+        assertEquals(setOf(setOf("a", "b")), groups(merge(both, MergeOverrides(merges = setOf("a" to "b")))))
+        assertEquals("2 copies on one server", sourcesDescription(merge(both, MergeOverrides(merges = setOf("a" to "b"))).single()))
+    }
+
+    @Test
+    fun `a collection lists a book merged from two of its copies once`() {
+        val merged = merge(listOf(item("a", "abs1"), item("b", "abs1")), MergeOverrides(merges = setOf("a" to "b")))
+        val groups = groupByCollection(merged, listOf(com.chapterplayer.data.model.BookCollection("abs1", "c", "Picks", listOf("a", "b"))))
+        assertEquals(1, groups.single().items.size)
     }
 
     @Test
@@ -446,7 +455,7 @@ class MergedSourcesTest {
     }
 
     @Test
-    fun `merge candidates leave out the book itself and books on its servers`() {
+    fun `merge candidates leave out only the book itself`() {
         val all = merge(listOf(
             item("a", "abs1"),
             item("p", "plex1"),
@@ -455,7 +464,7 @@ class MergedSourcesTest {
             item("z", "abs2", title = "Another"),
         ))
         val current = entryContaining(all, "a")!!
-        assertEquals(listOf("z", "y"), rankedMergeCandidates(all, current, "").map { it.entry.book.id })
+        assertEquals(setOf("x", "y", "z"), rankedMergeCandidates(all, current, "").map { it.entry.book.id }.toSet())
         assertEquals(listOf("y"), rankedMergeCandidates(all, current, "storm").map { it.entry.book.id })
     }
     // ---- resume copy and grouping metadata ----
@@ -478,6 +487,17 @@ class MergedSourcesTest {
         val info = resumeCandidate(listOf(entry))!!
         assertEquals("p", info.item.book.id)
         assertEquals("a", info.entry.book.id)
+    }
+
+    @Test
+    fun `a missing number comes from another copy of the same series only`() {
+        fun copy(id: String, server: String, series: String, number: String?) =
+            item(id, server, source = if (server == "jf1") ServerSource.JELLYFIN else ServerSource.ABS)
+                .let { it.copy(book = it.book.copy(seriesName = series, seriesSequence = number)) }
+        val same = merge(listOf(copy("a", "abs1", "Harbour", null), copy("j", "jf1", "harbour ", "3")))
+        assertEquals("3", same.single().book.seriesSequence)
+        val other = merge(listOf(copy("a", "abs1", "Harbour", null), copy("j", "jf1", "Staff Picks", "9")))
+        assertNull(other.single().book.seriesSequence)
     }
 
     @Test

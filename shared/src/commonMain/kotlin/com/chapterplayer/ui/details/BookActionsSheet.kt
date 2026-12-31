@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chapterplayer.domain.browse.SeriesShelf
 import com.chapterplayer.ui.components.LocalPlatformFeatures
 import com.chapterplayer.ui.library.CoverArt
 import com.chapterplayer.ui.library.LibraryView
@@ -52,7 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** What of a screen's book long-press menu shows. */
-internal enum class BookActionsMode { CLOSED, ACTIONS, CHOOSE_COPY, CONFIRM_REMOVE }
+internal enum class BookActionsMode { CLOSED, ACTIONS, CHOOSE_COPY, CONFIRM_REMOVE, EDIT_SERIES }
 
 /**
  * Which book a screen's long-press menu is about. [open] shows the menu; the book stays chosen after it closes, so the
@@ -128,6 +129,7 @@ fun BookActionsHost(
                 upNextAvailable = LocalPlatformFeatures.current.playback,
                 selectable = onSelect != null,
                 removableFromContinue = onRemoveFromContinue != null,
+                editableSeries = true,
             ),
             onDismiss = actions::close,
             onItem = { item ->
@@ -169,6 +171,27 @@ fun BookActionsHost(
                     ),
                 )
             }
+        }
+        BookActionsMode.EDIT_SERIES -> {
+            val corrected by viewModel.seriesCorrected.collectAsStateWithLifecycle(false)
+            val shown = state.entry?.book ?: state.book
+            val shelf by viewModel.seriesShelf.collectAsStateWithLifecycle(SeriesShelf())
+            SeriesFixDialog(
+                shown?.seriesName.orEmpty(), shown?.seriesSequence.orEmpty(), corrected, shelf,
+                onMerge = { name, number, otherIds ->
+                    viewModel.onSeriesMerge(name, number, otherIds)
+                    actions.close()
+                },
+                onSave = { name, number ->
+                    viewModel.onSeriesSave(name, number)
+                    actions.close()
+                },
+                onReset = {
+                    viewModel.onSeriesReset()
+                    actions.close()
+                },
+                onDismiss = actions::close,
+            )
         }
         BookActionsMode.CONFIRM_REMOVE -> RemoveDownloadDialog(
             onConfirm = {
@@ -225,6 +248,7 @@ private fun afterAction(
                 else -> BookActionsMode.CLOSED
             }
         }
+        BookActionKind.EDIT_SERIES -> BookActionsMode.EDIT_SERIES
         BookActionKind.SERIES -> BookActionsMode.CLOSED.also { state.links.series?.let { onOpenGroup(LibraryView.SERIES, it.key) } }
         BookActionKind.MORE_BY -> BookActionsMode.CLOSED.also { state.links.authors.firstOrNull()?.let { onOpenGroup(LibraryView.AUTHORS, it.key) } }
         BookActionKind.DETAILS -> BookActionsMode.CLOSED.also { onOpenBook(bookId) }

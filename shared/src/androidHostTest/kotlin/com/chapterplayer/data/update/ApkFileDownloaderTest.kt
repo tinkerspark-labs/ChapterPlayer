@@ -23,7 +23,7 @@ class ApkFileDownloaderTest {
     private val dir: File = Files.createTempDirectory("apk-test").toFile()
     private val target = File(dir, "ChapterPlayer-0.5.21.apk")
     private val bytes = ByteArray(150_000) { (it % 251).toByte() }
-    private val asset = ApkAsset("a.apk", "https://api.github.com/repos/x/y/releases/assets/1", bytes.size.toLong())
+    private val asset = ApkAsset("a.apk", "https://github.com/x/y/releases/download/v1/a.apk", bytes.size.toLong())
     private val requests = mutableListOf<HttpRequestData>()
 
     private fun stalling(stallMs: Long, handler: suspend () -> Unit): ApkFileDownloader {
@@ -54,7 +54,7 @@ class ApkFileDownloaderTest {
         assertFalse(File(target.path + ".part").exists())
         assertEquals(bytes.size.toLong(), progress.last())
         assertEquals("application/octet-stream", requests.first().headers[HttpHeaders.Accept])
-        assertEquals(listOf("api.github.com", "storage.example"), requests.map { it.url.host })
+        assertEquals(listOf("github.com", "storage.example"), requests.map { it.url.host })
     }
 
     @Test

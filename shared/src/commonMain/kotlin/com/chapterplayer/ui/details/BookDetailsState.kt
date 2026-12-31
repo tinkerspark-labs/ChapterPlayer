@@ -127,10 +127,11 @@ internal fun bookDetailsState(
         val options = if (merged) sourceOptions(entry, context.onlineServerIds, context.deviceOnline) else emptyList()
         val mainDownloadId = env.downloadBookId ?: bookId
         val rowIds = env.rows.mapTo(HashSet()) { it.first }
-        fun copyLabel(id: String): String? = entry?.member(id)?.let { copy ->
-            val name = extras.serverNames[copy.book.serverId]
-            copy.book.source.shortLabel() + (if (name.isNullOrBlank()) "" else " · $name")
+        fun label(of: AudioBook): String {
+            val name = extras.serverNames[of.serverId]
+            return of.source.shortLabel() + (if (name.isNullOrBlank()) "" else " · $name")
         }
+        fun copyLabel(id: String): String? = entry?.member(id)?.let { label(it.book) }
         val rows = options.map { sourceRow(it, extras.serverNames, lastPlayedId = entry?.progress?.bookId) }
         // While this book is loaded in the player the highlight follows the live position.
         val shown = if (thisLoaded) ReadingProgress(bookId, env.player.positionMs, book.durationMs, 0L) else progress
@@ -194,6 +195,7 @@ internal fun bookDetailsState(
             },
             sources = rows,
             sourcesDescription = if (merged) sourcesDescription(entry) else null,
+            onlySource = if (entry?.isMerged == true || book.serverId.isBlank()) null else label(book),
             sourceSheet = extras.sheet?.takeIf { merged }?.let { action ->
                 val sizes = extras.copySizes + listOfNotNull(live.details?.downloadSizeBytes?.let { bookId to it })
                 val statuses = env.rows.associate { it.first to it.second.status }
@@ -202,10 +204,7 @@ internal fun bookDetailsState(
             canSplit = merged && canEditMerges,
             canMerge = context != null && entry != null && canEditMerges,
             mergeSheet = extras.mergeSheet,
-            playingFrom = otherCopy?.let { copy ->
-                val name = extras.serverNames[copy.book.serverId]
-                "Playing from ${copy.book.source.shortLabel()}" + (if (name.isNullOrBlank()) "" else " · $name")
-            },
+            playingFrom = otherCopy?.let { "Playing from ${label(it.book)}" },
             notice = extras.notice,
             entry = if (merged) entry else null,
             mergeContext = context,

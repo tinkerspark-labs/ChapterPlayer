@@ -1,5 +1,9 @@
 package com.chapterplayer.data.remote.abs
 
+import com.chapterplayer.data.remote.abs.dto.AbsItemSeriesDto
+import com.chapterplayer.data.remote.abs.dto.AbsSeriesDto
+import com.chapterplayer.data.remote.abs.dto.AbsSeriesList
+import com.chapterplayer.data.remote.abs.dto.AbsSeriesPatch
 import com.chapterplayer.data.remote.ABS_DEVICE_ID
 import com.chapterplayer.data.remote.HttpStatusException
 import com.chapterplayer.data.remote.abs.dto.AbsBookMatchDto
@@ -97,6 +101,22 @@ class AbsApiService(
             header(HttpHeaders.Authorization, bearerToken)
             parameter("expanded", 1)
         }.body()
+
+    /** The item's series, to send back with one changed. Fails when the answer does not list them. */
+    suspend fun getItemSeries(baseUrl: String, bearerToken: String, itemId: String): List<AbsSeriesDto> =
+        client.get(endpoint(baseUrl, "api/items/${itemId.encodeURLPathPart()}")) {
+            header(HttpHeaders.Authorization, bearerToken)
+            parameter("expanded", 1)
+        }.body<AbsItemSeriesDto>().media.metadata.series
+
+    /** Replaces the item's series (PATCH /api/items/{id}/media): the server removes every series not in [series]. */
+    suspend fun patchSeries(baseUrl: String, bearerToken: String, itemId: String, series: List<AbsSeriesDto>) {
+        client.patch(endpoint(baseUrl, "api/items/${itemId.encodeURLPathPart()}/media")) {
+            header(HttpHeaders.Authorization, bearerToken)
+            contentType(ContentType.Application.Json)
+            setBody(AbsSeriesPatch(AbsSeriesList(series)))
+        }
+    }
 
     /** Opens a playback session for one item (POST /api/items/{id}/play). [itemId] is the server's own id. */
     suspend fun startPlayback(baseUrl: String, bearerToken: String, itemId: String): AbsPlaySessionDto =

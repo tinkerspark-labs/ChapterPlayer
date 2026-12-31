@@ -1,5 +1,9 @@
 package com.chapterplayer.data.repository
 
+import com.chapterplayer.data.model.SeriesRef
+import com.chapterplayer.data.series.NoSeriesFixes
+import com.chapterplayer.data.series.SeriesFixRepository
+import com.chapterplayer.domain.browse.withSeriesFix
 import com.chapterplayer.data.local.dao.BookDao
 import com.chapterplayer.data.local.dao.CollectionDao
 import com.chapterplayer.data.local.dao.LibraryDao
@@ -32,6 +36,7 @@ internal class LibraryCache(
     private val sources: List<LibrarySource>,
     private val inTransaction: suspend (suspend () -> Unit) -> Unit,
     private val clock: () -> Long,
+    private val seriesFixes: SeriesFixRepository = NoSeriesFixes,
 ) {
     suspend fun fillUnknownDurations(durations: Map<String, Long>) {
         val known = durations.filterValues { it > 0L }
@@ -46,10 +51,10 @@ internal class LibraryCache(
     }
 
     fun observeAllBooks(): Flow<List<AudioBook>> =
-        bookDao.observeAll().map { entities -> entities.map { it.toAudioBook() } }
+        combine(bookDao.observeAll(), seriesFixes.all) { entities, fixes -> entities.map { it.toAudioBook().withSeriesFix(fixes) } }
 
     fun observeBooksByServer(serverId: String): Flow<List<AudioBook>> =
-        bookDao.observeByServer(serverId).map { entities -> entities.map { it.toAudioBook() } }
+        combine(bookDao.observeByServer(serverId), seriesFixes.all) { entities, fixes -> entities.map { it.toAudioBook().withSeriesFix(fixes) } }
 
     fun observeCollections(): Flow<List<BookCollection>> =
         combine(collectionDao.observeCollections(), collectionDao.observeCollectionBooks()) { collections, links ->
@@ -133,7 +138,16 @@ internal class LibraryCache(
                 bookDao.updateChapters(bookId, ChapterJson.encode(details.chapters))
                 details.durationMs?.takeIf { it > 0L }?.let { bookDao.updateDuration(bookId, it) }
             }
-            Result.success(details)
+            // The person's correction comes first on the page too.
+            val fix = seriesFixes.all.first()[bookId]
+            Result.success(
+                if (details == null || fix == null) details else details.copy(
+                    series = listOf(SeriesRef(fix.name, fix.number)) +
+                        details.series.filterNot { ref ->
+                        listOf(fix.name, book.seriesName).any { ref.name.trim().equals(it?.trim(), ignoreCase = true) }
+                    },
+                ),
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

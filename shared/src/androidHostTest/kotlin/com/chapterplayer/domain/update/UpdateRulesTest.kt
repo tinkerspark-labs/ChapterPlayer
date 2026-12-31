@@ -8,65 +8,52 @@ import kotlin.test.assertTrue
 
 class UpdateRulesTest {
     private val apkUrl = "$RELEASES_PAGE/download/v0.5.15/ChapterPlayer-0.5.15.apk"
-    private val apiUrl = "$RELEASE_ASSET_API/101"
-    private val apk = ReleaseAsset("ChapterPlayer-0.5.15.apk", apkUrl, apiUrl, 1234)
-    private val bundle = ReleaseAsset("ChapterPlayer-0.5.15.aab", "$RELEASES_PAGE/download/v0.5.15/ChapterPlayer-0.5.15.aab", "$RELEASE_ASSET_API/100", 99)
+
+    private fun offer(version: String, installed: String = "0.5.14", url: String = apkUrl, size: Long = 1234, notes: String = "notes") =
+        updateFrom(version, notes, url, size, installed)
 
     @Test
-    fun `a newer tag is offered with its apk link and its download`() {
-        val u = updateFrom("v0.5.15", "notes", listOf(bundle, apk), "0.5.14")
-        assertEquals(AvailableUpdate("0.5.15", "notes", apkUrl, ApkAsset("ChapterPlayer-0.5.15.apk", apiUrl, 1234)), u)
+    fun `a newer version is offered with its apk link and its download`() {
+        assertEquals(AvailableUpdate("0.5.15", "notes", apkUrl, ApkAsset("ChapterPlayer-0.5.15.apk", apkUrl, 1234)), offer("0.5.15"))
     }
 
     @Test
     fun `the same or an older version offers nothing`() {
-        assertNull(updateFrom("v0.5.14", "", listOf(apk), "0.5.14"))
-        assertNull(updateFrom("v0.5.13", "", listOf(apk), "0.5.14"))
+        assertNull(offer("0.5.14"))
+        assertNull(offer("0.5.13"))
     }
 
     @Test
     fun `a debug build counts as its release version`() {
-        assertNull(updateFrom("v0.5.14", "", listOf(apk), "0.5.14-debug.51"))
-        assertEquals("0.5.15", updateFrom("v0.5.15", "", listOf(apk), "0.5.14-debug.51")?.version)
+        assertNull(offer("0.5.14", installed = "0.5.14-debug.51"))
+        assertEquals("0.5.15", offer("0.5.15", installed = "0.5.14-debug.51")?.version)
     }
 
     @Test
     fun `a link outside the releases page is never opened or downloaded`() {
-        val other = ReleaseAsset("app.apk", "https://example.com/download/app.apk", "https://example.com/assets/1", 5)
-        val u = updateFrom("v0.5.15", "", listOf(other), "0.5.14")
-        assertEquals(RELEASES_PAGE, u?.downloadUrl)
-        assertNull(u?.apk)
+        for (url in listOf("https://example.com/download/app.apk", "$RELEASES_PAGE/download/v0.5.15/app.aab", "")) {
+            val u = offer("0.5.15", url = url)
+            assertEquals(RELEASES_PAGE, u?.downloadUrl)
+            assertNull(u?.apk)
+        }
     }
 
     @Test
-    fun `an asset address outside this repository is not downloaded but the page link still works`() {
-        val strange = apk.copy(apiUrl = "https://api.github.com/repos/someone/else/releases/assets/101")
-        val u = updateFrom("v0.5.15", "", listOf(strange), "0.5.14")
+    fun `an apk with no size is not downloaded but the page link still works`() {
+        val u = offer("0.5.15", size = 0)
         assertEquals(apkUrl, u?.downloadUrl)
         assertNull(u?.apk)
     }
 
     @Test
-    fun `an asset with no size is not downloaded`() {
-        assertNull(updateFrom("v0.5.15", "", listOf(apk.copy(size = 0)), "0.5.14")?.apk)
-    }
-
-    @Test
-    fun `no apk falls back to the releases page`() {
-        val u = updateFrom("v0.5.15", "", listOf(bundle), "0.5.14")
-        assertEquals(RELEASES_PAGE, u?.downloadUrl)
-        assertNull(u?.apk)
-    }
-
-    @Test
-    fun `an unreadable tag offers nothing`() {
-        assertNull(updateFrom("", "", listOf(apk), "0.5.14"))
-        assertNull(updateFrom("nightly", "", listOf(apk), "0.5.14"))
+    fun `an unreadable version offers nothing`() {
+        assertNull(offer(""))
+        assertNull(offer("nightly"))
     }
 
     @Test
     fun `long notes are cut`() {
-        assertEquals(4000, updateFrom("v0.5.15", "x".repeat(9000), emptyList(), "0.5.14")?.notes?.length)
+        assertEquals(4000, offer("0.5.15", notes = "x".repeat(9000))?.notes?.length)
     }
 
     @Test

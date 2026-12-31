@@ -104,11 +104,12 @@ class MergeSuggestionsTest {
         )
         val ranked = rankedMergeCandidates(all, current, "")
         // The same title first (likely), then the other volume (possible, never likely), then the rest by title.
-        assertEquals(listOf("same", "volume2", "apple", "zebra"), ids(ranked))
+        assertEquals(listOf("onSameServer", "same", "volume2", "apple", "zebra"), ids(ranked))
         assertTrue(ranked[0].likely)
-        assertFalse(ranked[1].likely)
-        assertTrue(ranked[1].possible)
-        assertFalse(ranked[2].possible)
+        assertTrue(ranked[1].likely)
+        assertFalse(ranked[2].likely)
+        assertTrue(ranked[2].possible)
+        assertFalse(ranked[3].possible)
     }
 
     @Test
@@ -180,8 +181,8 @@ class MergeSuggestionsTest {
     }
 
     @Test
-    fun `nothing is offered when every book is on a server the book is on`() {
+    fun `a duplicate on the same server is offered`() {
         val current = item("a", "abs1", "Anything")
-        assertEquals(emptyList(), ids(rankedMergeCandidates(listOf(current, item("b", "abs1", "Anything")), current, "")))
+        assertEquals(listOf("b"), ids(rankedMergeCandidates(listOf(current, item("b", "abs1", "Anything")), current, "")))
     }
 }

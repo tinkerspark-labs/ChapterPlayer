@@ -54,6 +54,8 @@ data class BookDetailsUiState(
     val sources: List<SourceRow> = emptyList(),
     /** "available from Audiobookshelf and Plex"; null for one server. */
     val sourcesDescription: String? = null,
+    /** Where a book with one copy is from ("ABS · Home"); null when [sources] lists the copies. */
+    val onlySource: String? = null,
     /** The open "Play from" / "Download from" sheet; null when closed. */
     val sourceSheet: SourceSheetUi? = null,
     /** "Not the same book" is offered (a merged book). */

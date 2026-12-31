@@ -1,5 +1,8 @@
 package com.chapterplayer.ui.details
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
@@ -56,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chapterplayer.domain.browse.SeriesShelf
 import com.chapterplayer.data.model.AudioBook
 import com.chapterplayer.domain.browse.SeriesLink
 import com.chapterplayer.ui.components.LocalPlatformFeatures
@@ -102,7 +106,31 @@ fun BookDetailsScreen(
     }
     Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
-        DetailsTopBar(onBack) { DetailsOverflowMenu(state.canSplit, state.canMerge, sourceActions) }
+        var editingSeries by rememberSaveable { mutableStateOf(false) }
+        DetailsTopBar(onBack) {
+            DetailsOverflowMenu(state.canSplit, state.canMerge, sourceActions, onEditSeries = state.book?.let { { editingSeries = true } })
+        }
+        if (editingSeries) {
+            val corrected by viewModel.seriesCorrected.collectAsStateWithLifecycle(false)
+            val shown = state.entry?.book ?: state.book
+            val shelf by viewModel.seriesShelf.collectAsStateWithLifecycle(SeriesShelf())
+            SeriesFixDialog(
+                shown?.seriesName.orEmpty(), shown?.seriesSequence.orEmpty(), corrected, shelf,
+                onMerge = { name, number, otherIds ->
+                    viewModel.onSeriesMerge(name, number, otherIds)
+                    editingSeries = false
+                },
+                onSave = { name, number ->
+                    viewModel.onSeriesSave(name, number)
+                    editingSeries = false
+                },
+                onReset = {
+                    viewModel.onSeriesReset()
+                    editingSeries = false
+                },
+                onDismiss = { editingSeries = false },
+            )
+        }
         OfflineHeader()
         BookDetailsContent(
             state = state,
@@ -360,7 +388,7 @@ private fun DetailsHeader(
         CopyDownloadControls(state.downloadCopyLabel, state.download, downloadActions, state.otherCopyDownloads, downloadActions.forCopy)
         FavouriteToggle(state.favourite, onFavouriteClick)
         if (LocalPlatformFeatures.current.playback) UpNextButtons(state, upNext)
-        SourcesSection(state.sources, state.sourcesDescription)
+        SourcesSection(state.sources, state.sourcesDescription, state.onlySource)
         Spacer(Modifier.height(8.dp))
     }
 }
